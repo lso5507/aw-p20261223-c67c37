@@ -1,0 +1,42 @@
+appId: ai.swai.maldongmu
+productName: Maldongmu
+directories:
+  output: release
+files:
+  - main/**
+  - shared/**
+  - dist/renderer/**
+  - package.json
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  extraResources:
+    - from: vendor/llama/win32-x64
+      to: llama
+nsis:
+  oneClick: true
+  perMachine: false
+  shortcutName: 말동무
+  artifactName: Maldongmu-${version}-win-x64-setup.${ext}
+mac:
+  target:
+    - target: dmg
+      arch: [arm64]
+  category: public.app-category.utilities
+  minimumSystemVersion: '13.3'
+  # 0원 조건: 개발자 인증 없이 ad-hoc 서명한다. hardened runtime을 켜면 ad-hoc 서명 앱이 뜨지 않는다.
+  identity: '-'
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  extraResources:
+    - from: vendor/llama/darwin-arm64
+      to: llama
+dmg:
+  artifactName: Maldongmu-${version}-mac-arm64.${ext}
+linux:
+  # 배포 대상이 아니다. 개발 서버에서 패키지 구성을 확인할 때만 쓴다.
+  target: dir
+  extraResources:
+    - from: vendor/llama/linux-arm64
+      to: llama

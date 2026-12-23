@@ -7,3 +7,6 @@ dist/
 *.log
 # 제작 점검용 녹화 영상은 크다. 근거는 추출한 프레임(png)과 기록으로 남긴다.
 *.webm
+# 내려받는 실행 파일과 패키지 산출물
+app/vendor/
+app/release/

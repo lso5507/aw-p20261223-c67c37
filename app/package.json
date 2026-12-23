@@ -1,0 +1,28 @@
+{
+  "name": "maldongmu",
+  "productName": "Maldongmu",
+  "version": "0.1.0",
+  "description": "내 PC의 로컬 모델과 한글로 대화해 보는 확인용 앱",
+  "author": "maldongmu",
+  "private": true,
+  "type": "module",
+  "main": "main/index.js",
+  "scripts": {
+    "fetch-llama": "node scripts/fetch-llama.mjs",
+    "test": "node --test test/*.test.js",
+    "build:ui": "vite build",
+    "start": "vite build && electron .",
+    "dist": "vite build && electron-builder --publish never"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.4.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "playwright-core": "^1.66.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
+    "vite": "^8.4.5"
+  }
+}

@@ -1,0 +1,146 @@
+// llama-server 프로세스 관리. 127.0.0.1 + 실행마다 새 API 키.
+import { execFile, spawn } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
+import { createServer } from 'node:net'
+import { promisify } from 'node:util'
+
+const run = promisify(execFile)
+const LOG_LIMIT = 600
+const GPU_BUFFER = /^(Vulkan|MTL|Metal)/
+
+const freePort = () =>
+  new Promise((resolve, reject) => {
+    const server = createServer()
+    server.on('error', reject)
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address()
+      server.close(() => resolve(port))
+    })
+  })
+
+/** 로그에서 실제로 모델을 올린 장치를 읽는다. */
+export function parseDevice(lines) {
+  const buffers = new Set()
+  const names = new Map()
+  for (const line of lines) {
+    const buffer = /load_tensors:\s+(\S+) model buffer size/.exec(line)
+    if (buffer) buffers.add(buffer[1])
+    const device = /-\s+((?:Vulkan|MTL|Metal)\d*)\s*:\s*(.+?)\s*\(\d+ MiB/.exec(line)
+    if (device) names.set(device[1], device[2])
+  }
+  const gpu = [...buffers].find((name) => GPU_BUFFER.test(name))
+  if (!gpu) return { gpu: false, label: 'CPU' }
+  const id = gpu.replace(/_.*$/, '')
+  const found = names.get(id) ?? [...names.values()][0]
+  return { gpu: true, label: found ? `GPU (${found})` : `GPU (${id})` }
+}
+
+export class LlamaServer {
+  constructor({ binPath, onExit = () => {} }) {
+    this.binPath = binPath
+    this.onExit = onExit
+    this.child = null
+    this.log = []
+  }
+
+  async listDevices() {
+    try {
+      const { stdout } = await run(this.binPath, ['--list-devices'], { timeout: 20000, windowsHide: true })
+      return stdout.trim()
+    } catch (error) {
+      return `장치 목록을 읽지 못함: ${error.message.split('\n')[0]}`
+    }
+  }
+
+  /** modelDir을 작업 폴더로 두고 파일명만 넘긴다. 사용자 이름이 한글인 경로를 인자로 넘기지 않기 위해서다. */
+  async start({ modelDir, modelFile, gpu = true, signal, timeoutMs = 10 * 60 * 1000 }) {
+    await this.stop()
+    const port = await freePort()
+    const apiKey = randomBytes(24).toString('hex')
+    const args = ['--host', '127.0.0.1', '--port', String(port), '-m', modelFile, '-c', '8192', '-np', '1',
+      '--jinja', '--reasoning', 'off', '--no-ui', '-lv', '4']
+    if (!gpu) args.push('--device', 'none')
+
+    this.log = []
+    const child = spawn(this.binPath, args, {
+      cwd: modelDir,
+      env: { ...process.env, LLAMA_API_KEY: apiKey },
+      stdio: ['ignore', 'pipe', 'pipe'],
+      windowsHide: true,
+    })
+    this.child = child
+    let exited = null
+    let ready = false
+    const collect = (stream) => {
+      let rest = ''
+      stream.setEncoding('utf8')
+      stream.on('data', (data) => {
+        const lines = (rest + data).split(/\r?\n/)
+        rest = lines.pop()
+        this.log.push(...lines)
+        // 장치 정보는 앞부분에 있으므로 처음 200줄은 남기고 중간을 버린다.
+        if (this.log.length > LOG_LIMIT) this.log.splice(200, this.log.length - LOG_LIMIT)
+      })
+    }
+    collect(child.stdout)
+    collect(child.stderr)
+    const finish = (reason) => {
+      if (exited !== null) return
+      exited = reason
+      if (this.child === child) {
+        this.child = null
+        if (ready) this.onExit(reason)
+      }
+    }
+    child.on('error', (error) => finish(error.message))
+    child.on('exit', (code, sig) => finish(sig ?? code))
+
+    const began = Date.now()
+    const base = `http://127.0.0.1:${port}`
+    for (;;) {
+      if (signal?.aborted) {
+        await this.stop()
+        throw new Error('모델 열기를 취소했습니다.')
+      }
+      if (exited !== null) throw new Error(`llama-server가 종료됐습니다 (${exited}).`)
+      if (Date.now() - began > timeoutMs) {
+        await this.stop()
+        throw new Error('모델을 여는 시간이 너무 오래 걸립니다.')
+      }
+      try {
+        const health = await fetch(`${base}/health`, { signal: AbortSignal.timeout(2000) })
+        // 키가 필요한 주소까지 확인해 같은 포트의 다른 서버를 거른다.
+        if (health.ok) {
+          const props = await fetch(`${base}/props`, {
+            headers: { Authorization: `Bearer ${apiKey}` },
+            signal: AbortSignal.timeout(2000),
+          })
+          if (props.ok) break
+        }
+      } catch {
+        // 아직 뜨는 중
+      }
+      await new Promise((resolve) => setTimeout(resolve, 300))
+    }
+    ready = true
+    return { port, apiKey, device: parseDevice(this.log), loadMs: Date.now() - began }
+  }
+
+  async stop() {
+    const child = this.child
+    if (!child) return
+    this.child = null
+    if (child.exitCode !== null || child.signalCode !== null) return
+    const gone = new Promise((resolve) => child.once('exit', resolve))
+    child.kill()
+    const timer = setTimeout(() => child.kill('SIGKILL'), 4000)
+    await gone
+    clearTimeout(timer)
+  }
+
+  /** 앱이 끝날 때 기다리지 않고 종료시킨다. */
+  killNow() {
+    this.child?.kill('SIGKILL')
+    this.child = null
+  }
+}
