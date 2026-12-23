@@ -1,0 +1,121 @@
+# 작업 브랜치의 build-* 태그를 push하면 실행된다. main에는 push하지 않으므로 workflow_dispatch는 쓰지 않는다.
+# 설치 파일은 아티팩트 저장 공간을 쓰지 않고, 검사를 통과한 것만 그 태그의 Release(사전 배포)에 올린다.
+name: build
+
+on:
+  push:
+    tags: ['build-*']
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    working-directory: app
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: llama-server 준비 (SHA-256 확인, VC++ 런타임 동봉)
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+          $crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory |
+            Where-Object { Test-Path "$($_.FullName)\msvcp140.dll" } | Sort-Object FullName | Select-Object -Last 1
+          if (-not $crt) { throw 'VC++ 재배포 폴더를 찾지 못했습니다.' }
+          $env:VC_REDIST_DIR = $crt.FullName
+          npm run fetch-llama
+          if ($LASTEXITCODE) { throw 'llama-server 준비 실패' }
+          node scripts/check-pe-imports.mjs vendor/llama/win32-x64
+          if ($LASTEXITCODE) { throw '필요한 DLL이 빠졌습니다.' }
+      - run: npm run dist -- --win --x64
+      - name: 한글 폴더에 설치하고 패키지 안의 llama-server로 한글 답 확인
+        shell: pwsh
+        run: |
+          $base = "$env:RUNNER_TEMP\한글 폴더"
+          $dir = "$base\말동무"
+          New-Item -ItemType Directory -Force $base | Out-Null
+          $setup = (Get-ChildItem release\*-setup.exe)[0].FullName
+          Start-Process $setup -ArgumentList '/S', "/D=$dir" -Wait
+          if (-not (Test-Path "$dir\Maldongmu.exe")) {
+            Write-Host '지정한 폴더에 설치되지 않아 기본 설치 위치를 한글 폴더로 복사합니다.'
+            Copy-Item "$env:LOCALAPPDATA\Programs\Maldongmu" $dir -Recurse
+          }
+          node scripts/smoke.mjs --server "$dir\resources\llama\llama-server.exe" --models "$base\모델" --gpu
+          if ($LASTEXITCODE) { throw '한글 답 검사 실패' }
+          $env:MALDONGMU_SMOKE = "$env:RUNNER_TEMP\smoke.json"
+          $env:MALDONGMU_DATA = "$base\앱 데이터"
+          $app = Start-Process "$dir\Maldongmu.exe" -PassThru
+          if (-not $app.WaitForExit(90000)) { $app.Kill(); throw '설치한 앱이 화면을 띄우지 못했습니다.' }
+          $result = Get-Content $env:MALDONGMU_SMOKE -Raw -Encoding utf8 | ConvertFrom-Json
+          $result | Format-List
+          if ($result.heading -ne '모델 고르기' -or -not $result.llama) { throw '설치한 앱 확인 실패' }
+      - name: 한글 파일명 확인 (참고용, 실패해도 배포는 진행)
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $base = "$env:RUNNER_TEMP\한글 폴더"
+          node scripts/smoke.mjs --server "$base\말동무\resources\llama\llama-server.exe" --models "$base\모델" --as '한글 모델.gguf'
+          if ($LASTEXITCODE) { throw '한글 파일명 모델을 열지 못했습니다.' }
+      - name: Release에 올리기
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --verify-tag --prerelease \
+            --title "속도 확인판 $TAG" --notes-file ../docs/install.md || gh release view "$TAG" >/dev/null
+          gh release upload "$TAG" release/*-setup.exe ../docs/install.md --clobber
+
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run fetch-llama
+      - run: npm run dist -- --mac --arm64
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: dmg에서 한글 폴더로 복사해 서명과 한글 답 확인
+        run: |
+          base="$RUNNER_TEMP/한글 폴더"
+          mkdir -p "$base" "$RUNNER_TEMP/dmg"
+          hdiutil attach release/*.dmg -mountpoint "$RUNNER_TEMP/dmg" -nobrowse -readonly
+          ditto "$RUNNER_TEMP/dmg/Maldongmu.app" "$base/Maldongmu.app"
+          hdiutil detach "$RUNNER_TEMP/dmg"
+          codesign --verify --deep --strict --verbose=2 "$base/Maldongmu.app"
+          codesign -dv "$base/Maldongmu.app" 2>&1 | grep -i 'adhoc'
+          # 가상 머신의 Metal은 믿을 수 없어 CPU로 확인한다.
+          node scripts/smoke.mjs --server "$base/Maldongmu.app/Contents/Resources/llama/llama-server" --models "$base/모델"
+      - name: 패키지한 앱이 화면까지 뜨는지 확인
+        timeout-minutes: 3
+        run: |
+          base="$RUNNER_TEMP/한글 폴더"
+          MALDONGMU_SMOKE="$RUNNER_TEMP/smoke.json" MALDONGMU_DATA="$base/앱 데이터" "$base/Maldongmu.app/Contents/MacOS/Maldongmu"
+          cat "$RUNNER_TEMP/smoke.json"
+          node -e 'const r = require(process.argv[1]); if (r.heading !== "모델 고르기" || !r.llama) process.exit(1)' "$RUNNER_TEMP/smoke.json"
+      - name: Release에 올리기
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --verify-tag --prerelease \
+            --title "속도 확인판 $TAG" --notes-file ../docs/install.md || gh release view "$TAG" >/dev/null
+          gh release upload "$TAG" release/*.dmg --clobber
