@@ -54,3 +54,7 @@
 - 계획 docs/plan.md, 인수 조건 docs/design/acceptance.md, 구현 가능성 docs/design/feasibility.md, 시안 docs/design/screens/ (Stitch 프로젝트 10473321476967421942)
 - 스레드 합의: 방향 후보 선택 안 함, 한글 대화 품질 확인용 MVP만. PC 사양·GitHub 계정·실기기 시험 가능 여부는 미답변.
 - 서버 모드 없음(DB·AI·PG 불필요). 구간 0(속도 확인판) 먼저.
+
+## 5단계 답글 (원문, 승인 아님)
+"로컬 LLM은 프로그램에 동봉될 필요는 없고 사용자가 원하는 로컬 LLM을 선택할수있습니다. 선택하여 그떄 다운로드 받는형태"
+→ 계획 v2: 모델 선택 화면(추천 목록 + Hugging Face GGUF 직접 추가 + PC의 GGUF 파일 불러오기), 선택 시 다운로드
