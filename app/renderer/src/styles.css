@@ -25,8 +25,10 @@ h1 { font: 700 24px/32px 'Gowun Batang', AppleMyungjo, Batang, serif; margin: 0;
 .boot { display: grid; place-items: center; height: 100%; color: var(--sub); }
 
 button {
-  font: 600 14px/20px inherit;
   font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
   min-height: 36px;
   padding: 7px 14px;
   border: 1px solid var(--line);

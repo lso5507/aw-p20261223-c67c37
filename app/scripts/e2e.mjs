@@ -63,6 +63,9 @@ if (!installed) {
   await page.getByRole('button', { name: '이어 받기' }).click()
   await page.getByRole('button', { name: '이 모델 사용' }).waitFor({ timeout: 1200000 })
   await page.getByRole('button', { name: '이 모델 사용' }).click()
+} else if (await page.getByRole('button', { name: '이 모델 사용' }).isVisible()) {
+  // 받아 두고 아직 고른 적이 없으면 모델 고르기에서 시작한다.
+  await page.getByRole('button', { name: '이 모델 사용' }).click()
 }
 
 await page.getByText('준비됨 ·').waitFor({ timeout: 300000 })

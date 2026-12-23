@@ -23,7 +23,7 @@ export default function App() {
     )
     window.app.getState().then((first) => {
       setState(first)
-      setScreen(first.models.some((m) => m.installed) ? 'chat' : 'models')
+      setScreen(first.models.some((m) => m.installed && m.key === first.selected) ? 'chat' : 'models')
     })
     return () => (offState(), offChat())
   }, [])
