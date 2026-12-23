@@ -152,13 +152,14 @@ if (!app.requestSingleInstanceLock()) {
   })
   app.on('window-all-closed', () => app.quit())
   // llama-server가 끝난 것을 확인하고(SIGTERM, 4초 뒤 SIGKILL) 남은 저장을 마친 뒤 종료한다.
+  // 끝낼 것이 없으면 will-quit이 처리되는 중에 다시 부른 quit()이 무시되어 창 없이 남으므로, 다음 차례에 부른다.
   let stopping = false
   app.on('will-quit', (event) => {
     if (stopping || !controller) return
     event.preventDefault()
     stopping = true
     controller.stopChat()
-    Promise.allSettled([llama.stop(), controller.flush()]).finally(() => app.quit())
+    Promise.allSettled([llama.stop(), controller.flush()]).finally(() => setImmediate(() => app.quit()))
   })
   process.on('exit', () => llama.killNow())
 }
