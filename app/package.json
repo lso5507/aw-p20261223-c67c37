@@ -9,7 +9,7 @@
   "main": "main/index.js",
   "scripts": {
     "fetch-llama": "node scripts/fetch-llama.mjs",
-    "test": "node --test test/*.test.js",
+    "test": "node --test --test-timeout=60000 test/*.test.js",
     "build:ui": "vite build",
     "start": "vite build && electron .",
     "dist": "vite build && electron-builder --publish never"

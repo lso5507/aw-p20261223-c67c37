@@ -1,5 +1,5 @@
 // 모델 크기는 배포처 표기와 같게 10^9 바이트를 1GB로 쓴다.
-export const gb = (bytes, digits = 2) => `${(bytes / 1e9).toFixed(digits)}GB`
+export const gb = (bytes, digits = 2) => (bytes < 1e8 ? `${(bytes / 1e6).toFixed(digits && 1)}MB` : `${(bytes / 1e9).toFixed(digits)}GB`)
 
 export function tpsLabel(tps) {
   return Number.isFinite(tps) && tps > 0 ? `${tps >= 10 ? Math.round(tps) : tps.toFixed(1)}토큰/초` : '-'

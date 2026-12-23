@@ -23,7 +23,7 @@ export default function InfoPanel({ modelName, engine, useGpu, onGpu, onModels, 
         <section className={section}>
           <h3 className={head}>지금 모델</h3>
           <p className="font-body-md text-body-md font-medium anywhere">{modelName ?? '선택 안 함'}</p>
-          <p className="font-body-sm text-body-sm text-on-surface-variant anywhere">{engine.status === 'ready' ? `실행 장치: ${engine.device}` : engine.status === 'loading' ? '모델을 여는 중' : engine.status === 'error' ? '열기 실패' : '모델을 골라 주세요'}</p>
+          <p className="font-body-sm text-body-sm text-on-surface-variant anywhere">{engine.status === 'ready' ? `실행 장치: ${engine.device}` : engine.status === 'loading' ? '모델을 여는 중' : engine.status === 'error' ? (engine.crashed ? '모델이 멈췄습니다' : '열기 실패') : '모델을 골라 주세요'}</p>
           <button className={`${secondaryButton} self-start`} type="button" onClick={onModels}>모델 고르기</button>
         </section>
         <section className={section}>

@@ -29,6 +29,7 @@ const statCard = 'bg-surface-container-lowest border border-outline-variant roun
 export default function ChatView(props) {
   const { messages, draft, onDraft, onSend, onStop, onNewChat, onModels, onResults, onInfo, ready, writing, notice, scrollRef, onScroll, inputRef, grades, speed, showChips } = props
   const empty = !messages.length
+  const [listOpen, setListOpen] = useState(false)
 
   const addExample = (text) => {
     onDraft(draft.trim() ? `${draft.trimEnd()} ${text}` : text)
@@ -42,10 +43,24 @@ export default function ChatView(props) {
         <div className="mr-auto min-w-0">
           <Status {...props} />
         </div>
+        {props.conversations?.length > 0 && (
+          <button className={`${secondaryButton} shrink-0`} type="button" aria-expanded={listOpen} onClick={() => setListOpen(!listOpen)}>목록</button>
+        )}
         <button className={`${secondaryButton} shrink-0`} type="button" onClick={onNewChat} disabled={empty}>새 대화</button>
         {onResults && <button className={`${secondaryButton} shrink-0`} type="button" onClick={onResults}>결과</button>}
         <button className={`${secondaryButton} shrink-0`} type="button" onClick={onInfo ?? onModels}>모델·정보</button>
       </header>
+      {listOpen && (
+        <div className="lg:hidden shrink-0 max-h-[40vh] overflow-y-auto px-2 py-2 bg-surface-container-low border-b border-outline-variant">
+          <Conversations
+            {...props}
+            onSelect={(id) => {
+              setListOpen(false)
+              props.onSelect?.(id)
+            }}
+          />
+        </div>
+      )}
 
       <main className="flex-1 min-w-0 min-h-0 bg-surface-container-lowest lg:h-screen flex flex-col justify-between overflow-hidden">
         <div className="max-w-[760px] w-full mx-auto h-full min-h-0 flex flex-col justify-between px-8 py-6">
@@ -165,7 +180,7 @@ function Status({ modelName, engine, seconds }) {
   const text = {
     loading: `${modelName} · 여는 중 ${seconds}초`,
     ready: `${modelName} · 준비됨`,
-    error: `${modelName} · 열기 실패`,
+    error: `${modelName} · ${engine.crashed ? '멈춤' : '열기 실패'}`,
   }[engine.status]
   return (
     <div className="flex items-center gap-2 text-body-sm font-body-sm text-on-surface-variant min-w-0">
@@ -175,8 +190,28 @@ function Status({ modelName, engine, seconds }) {
   )
 }
 
+function Conversations({ conversations = [], activeId, onSelect }) {
+  return (
+    <nav aria-label="대화 목록" className="flex flex-col gap-1 min-h-0 overflow-y-auto">
+      {conversations.map((c) => (
+        <button
+          key={c.id}
+          type="button"
+          aria-current={c.id === activeId ? 'page' : undefined}
+          onClick={() => onSelect?.(c.id)}
+          className={`shrink-0 text-left py-2.5 pr-3 text-body-md font-body-md pl-3 hover:bg-surface-container transition-colors duration-150 rounded-r-lg truncate ${
+            c.id === activeId ? 'text-primary font-bold border-l-2 border-primary' : 'text-on-surface-variant hover:text-on-surface'
+          }`}
+        >
+          {c.title}
+        </button>
+      ))}
+    </nav>
+  )
+}
+
 function LeftSidebar(props) {
-  const { conversations = [], activeId, onSelect, onNewChat, onResults, onModels, onInfo } = props
+  const { onNewChat, onResults, onModels, onInfo } = props
   const bottomLink = 'w-full text-left py-2 px-3 rounded-lg text-body-sm font-body-sm text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-150 flex items-center gap-2.5'
   return (
     <aside className="hidden lg:flex bg-surface-container-low border-r border-outline-variant flex-col justify-between h-screen w-[280px] p-4 shrink-0">
@@ -189,21 +224,7 @@ function LeftSidebar(props) {
           <AddIcon />
           <span>새 대화</span>
         </button>
-        <nav aria-label="대화 목록" className="flex flex-col gap-1 min-h-0 overflow-y-auto">
-          {conversations.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              aria-current={c.id === activeId ? 'page' : undefined}
-              onClick={() => onSelect?.(c.id)}
-              className={`shrink-0 text-left py-2.5 pr-3 text-body-md font-body-md pl-3 hover:bg-surface-container transition-colors duration-150 rounded-r-lg truncate ${
-                c.id === activeId ? 'text-primary font-bold border-l-2 border-primary' : 'text-on-surface-variant hover:text-on-surface'
-              }`}
-            >
-              {c.title}
-            </button>
-          ))}
-        </nav>
+        <Conversations {...props} />
       </div>
       <div className="flex flex-col gap-1 pt-4 border-t border-outline-variant">
         {onResults && (

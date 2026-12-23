@@ -7,4 +7,7 @@ export function fitOf(memoryGB, model) {
   return 'short'
 }
 
+/** 직접 추가·불러온 모델은 파일 크기로만 어림한다(파일 x 1.2 + 1GB). */
+export const fitOfFile = (memoryGB, size) => ((size * 1.2) / 1024 ** 3 + 1 > memoryGB ? 'short' : 'unknown')
+
 export const recommendedKey = (memoryGB) => (memoryGB <= 8 ? 'gemma4-e2b' : 'gemma4-e4b')

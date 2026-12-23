@@ -1,12 +1,18 @@
 // 앱의 상태와 동작. Electron에 의존하지 않아 단위 검사할 수 있다.
+import { randomUUID } from 'node:crypto'
 import { rm } from 'node:fs/promises'
 import path from 'node:path'
 import { CATALOG, findModel } from '../shared/catalog.js'
-import { fitOf, recommendedKey } from '../shared/fit.js'
+import { fitOf, fitOfFile, recommendedKey } from '../shared/fit.js'
 import { speedLine } from '../shared/format.js'
+import { exportText } from '../shared/results.js'
 import { streamChat } from './chat.js'
 import { DownloadError, downloadFile, sizeOf } from './download.js'
+import { HfError, listGguf } from './hf.js'
+import { contextFor, History } from './history.js'
+import { fileModel, hfModel, ImportError, inspectGguf, Library } from './library.js'
 import { loadSettings, saveSettings } from './settings.js'
+import { flushWrites } from './store.js'
 
 // 화면에는 값만 보낸다. Promise나 AbortController는 IPC로 복제할 수 없다.
 const publicJob = ({ key, status, received, total, eta, error, shortfall }) => ({ key, status, received, total, eta, error, shortfall })
@@ -20,6 +26,9 @@ export class Controller {
     this.emitState = emitState
     this.emitChat = emitChat
     this.settingsFile = path.join(dataDir, 'settings.json')
+    this.history = new History(path.join(dataDir, 'history.json'))
+    this.library = new Library(path.join(dataDir, 'library.json'))
+    this.listing = null
     this.download = null
     this.engine = { status: 'idle' }
     this.speeds = []
@@ -27,29 +36,42 @@ export class Controller {
     this.local = {}
     llama.onExit = (reason) => {
       this.lastError = `llama-server 종료 (${reason})`
-      this.setEngine({ status: 'error', key: this.engine.key })
+      this.setEngine({ status: 'error', key: this.engine.key, crashed: true })
     }
   }
 
   async init() {
     this.settings = await loadSettings(this.settingsFile)
+    await this.history.load()
+    await this.library.load()
     await this.scan()
     const { selected } = this.settings
     if (selected && this.local[selected]?.installed) void this.open(selected)
   }
 
+  find(key) {
+    return findModel(key) ?? this.library.find(key)
+  }
+
   modelPath(model) {
-    return path.join(this.dataDir, 'models', model.key, model.file)
+    return model.custom === 'file' ? model.path : path.join(this.dataDir, 'models', model.key, model.file)
   }
 
   async scan() {
-    for (const model of CATALOG) {
+    for (const model of [...CATALOG, ...this.library.models]) {
       const file = this.modelPath(model)
-      this.local[model.key] = {
-        installed: (await sizeOf(file)) === model.size,
-        partial: await sizeOf(`${file}.part`),
-      }
+      const size = await sizeOf(file)
+      // 불러온 파일은 사용자가 바꿀 수 있으므로 있기만 하면 쓴다.
+      this.local[model.key] =
+        model.custom === 'file'
+          ? { installed: size > 0, partial: 0 }
+          : { installed: size === model.size, partial: await sizeOf(`${file}.part`) }
     }
+  }
+
+  async rescan() {
+    await this.scan()
+    this.push()
   }
 
   state() {
@@ -57,9 +79,9 @@ export class Controller {
     return {
       memoryGB: this.memoryGB,
       recommended,
-      models: CATALOG.map(({ key, name, size, license, source, note, memRecommended, memMinimum }) => ({
-        key, name, size, license, source, note, memRecommended, memMinimum,
-        fit: fitOf(this.memoryGB, { memRecommended, memMinimum }),
+      models: [...CATALOG, ...this.library.models].map(({ key, name, size, license, source, note, custom, memRecommended, memMinimum }) => ({
+        key, name, size, license, source, note, custom, memRecommended, memMinimum,
+        fit: custom ? fitOfFile(this.memoryGB, size) : fitOf(this.memoryGB, { memRecommended, memMinimum }),
         ...this.local[key],
       })),
       download: this.download && publicJob(this.download),
@@ -68,7 +90,6 @@ export class Controller {
       selected: this.settings.selected,
     }
   }
-
   push() {
     this.emitState(this.state())
   }
@@ -84,8 +105,8 @@ export class Controller {
   }
 
   async startDownload(key) {
-    const model = findModel(key)
-    if (!model || ['downloading', 'verifying'].includes(this.download?.status)) return
+    const model = this.find(key)
+    if (!model || model.custom === 'file' || this.local[key].installed || ['downloading', 'verifying'].includes(this.download?.status)) return
     const abort = new AbortController()
     const job = { key, status: 'downloading', received: this.local[key].partial, total: model.size, eta: null, abort }
     this.download = job
@@ -152,15 +173,17 @@ export class Controller {
       job.abort.abort()
       return
     }
-    await rm(`${this.modelPath(findModel(job.key))}.part`, { force: true })
+    await rm(`${this.modelPath(this.find(job.key))}.part`, { force: true })
     this.download = null
     await this.scan()
     this.push()
   }
 
   async open(key, { gpu = this.settings.useGpu } = {}) {
-    const model = findModel(key)
-    if (!model || !this.local[key]?.installed) return
+    const model = this.find(key)
+    if (!model) return
+    await this.scan()
+    if (!this.local[key].installed) return this.push() // 파일이 없어진 것은 목록이 알려 준다.
     this.stopChat()
     await this.save({ selected: key })
     const ticket = Symbol()
@@ -171,7 +194,7 @@ export class Controller {
     const attempt = (useGpu) =>
       this.llama.start({
         modelDir: path.dirname(this.modelPath(model)),
-        modelFile: model.file,
+        modelFile: path.basename(this.modelPath(model)),
         gpu: useGpu,
         signal: abort.signal,
       })
@@ -202,33 +225,143 @@ export class Controller {
     if (this.engine.key) await this.open(this.engine.key)
   }
 
-  /** messages: 지금 질문까지의 {role, content} 목록 */
-  async send(id, messages) {
-    if (this.engine.status !== 'ready' || this.chat) return this.emitChat({ id, type: 'error' })
+  /** 받은 파일을 지우거나(추천·직접 추가) 목록에서만 뺀다(PC의 파일). 대화 기록은 남는다. */
+  async remove(key) {
+    const model = this.find(key)
+    if (!model) return
+    if (this.download?.key === key) {
+      if (['downloading', 'verifying'].includes(this.download.status)) return
+      this.download = null
+    }
+    if (this.engine.key === key) {
+      // 파일을 잡고 있는 서버를 먼저 끝낸다(Windows는 열린 파일을 지울 수 없다).
+      this.stopChat()
+      this.opening?.abort.abort()
+      this.opening = null
+      await this.llama.stop()
+      this.engine = { status: 'idle' }
+    }
+    if (this.settings.selected === key) await this.save({ selected: null })
+    if (model.custom !== 'file') await rm(path.dirname(this.modelPath(model)), { recursive: true, force: true })
+    if (model.custom) {
+      await this.library.remove(key)
+      delete this.local[key]
+    }
+    await this.scan()
+    this.push()
+  }
+
+  async findFiles(input) {
+    try {
+      this.listing = await listGguf(input, this.downloadFetch)
+      return { files: this.listing.files.map(({ name, size }) => ({ name, size })) }
+    } catch (error) {
+      if (!(error instanceof HfError)) throw error
+      this.listing = null
+      return { error: error.code }
+    }
+  }
+
+  /** 방금 찾은 목록의 파일만 받는다. 화면이 보낸 주소는 쓰지 않는다. */
+  async addFromRepo(name) {
+    const file = this.listing?.files.find((f) => f.name === name)
+    if (!file) return null
+    const model = hfModel(this.listing, file)
+    await this.library.put(model)
+    await this.scan()
+    this.push()
+    if (!this.local[model.key].installed) void this.startDownload(model.key)
+    return model.key
+  }
+
+  /** PC의 GGUF를 복사하지 않고 경로만 기록한다. replaceKey는 사라진 파일을 다시 찾을 때 쓴다. */
+  async importFile(file, replaceKey) {
+    try {
+      const size = await inspectGguf(file)
+      const same = this.library.models.find((m) => m.custom === 'file' && m.path === file)
+      const model = fileModel(file, size, replaceKey ?? same?.key)
+      await this.library.put(model)
+      await this.scan()
+      this.push()
+      return { key: model.key }
+    } catch (error) {
+      if (!(error instanceof ImportError)) throw error
+      return { error: error.code }
+    }
+  }
+
+  /** 질문을 받아 답을 시작한다. conversationId가 없으면 새 대화다. */
+  send(conversationId, text) {
+    const question = String(text ?? '').trim()
+    if (!question || this.engine.status !== 'ready' || this.chat) return false
+    const conversation = this.history.find(conversationId) ?? this.history.create(question)
+    void this.answer(conversation, question)
+    return true
+  }
+
+  /** 끝까지 받지 못한 마지막 답을 지우고 같은 질문을 다시 보낸다. */
+  retry(conversationId) {
+    const conversation = this.history.find(conversationId)
+    const [question, answer] = conversation?.messages.slice(-2) ?? []
+    if (answer?.status !== 'error' || this.engine.status !== 'ready' || this.chat) return false
+    conversation.messages.splice(-2)
+    void this.answer(conversation, question.content)
+    return true
+  }
+
+  async answer(conversation, question) {
     const abort = new AbortController()
     this.chat = abort
+    const model = this.find(this.engine.key)
+    const answer = { id: randomUUID(), role: 'assistant', content: '', status: 'writing', model: model.key, modelName: model.name }
+    conversation.messages.push({ id: randomUUID(), role: 'user', content: question }, answer)
+    const event = { conversationId: conversation.id, id: answer.id }
+    this.emitChat({ type: 'start', conversation })
+    const messages = contextFor(conversation.messages.slice(0, -1))
     try {
+      await this.history.save()
       const result = await streamChat({
         port: this.server.port,
         apiKey: this.server.apiKey,
         messages,
         signal: abort.signal,
-        onDelta: (text) => this.emitChat({ id, type: 'delta', text }),
+        onDelta: (text) => {
+          answer.content += text
+          this.emitChat({ ...event, type: 'delta', text })
+        },
       })
-      if (!result.stopped) {
-        this.speeds = [...this.speeds, `${findModel(this.engine.key)?.name}: ${speedLine(result.firstMs, result.tps)}`].slice(-5)
-      }
-      this.emitChat({ id, type: 'done', ...result, text: undefined })
+      const patch = { status: result.stopped ? 'stopped' : 'done', firstMs: result.firstMs, tps: result.tps, truncated: result.truncated }
+      Object.assign(answer, patch)
+      if (!result.stopped) this.speeds = [...this.speeds, `${model.name}: ${speedLine(result.firstMs, result.tps)}`].slice(-5)
+      this.emitChat({ ...event, type: 'done', patch })
     } catch (error) {
       this.lastError = `생성 실패: ${error.message}`
-      this.emitChat({ id, type: 'error' })
+      answer.status = 'error'
+      this.emitChat({ ...event, type: 'done', patch: { status: 'error' } })
     } finally {
       if (this.chat === abort) this.chat = null
+      await this.history.save().catch((error) => (this.lastError = `대화 저장 실패: ${error.message}`))
     }
+  }
+
+  async grade(conversationId, messageId, grade) {
+    const message = this.history.find(conversationId)?.messages.find((m) => m.id === messageId)
+    if (!message || message.role !== 'assistant' || ![null, 'good', 'bad'].includes(grade)) return
+    message.grade = grade ?? undefined
+    await this.history.save()
+  }
+
+  exportText() {
+    return exportText(this.history.conversations, this.state().models)
   }
 
   stopChat() {
     this.chat?.abort()
     this.chat = null
+  }
+
+  /** 끝내기 전에 남은 저장을 마친다. */
+  flush() {
+    return flushWrites()
   }
 }

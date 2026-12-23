@@ -1,10 +1,9 @@
-import { app, BrowserWindow, clipboard, ipcMain, net, session, shell } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, net, session, shell } from 'electron'
 import { existsSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { findModel } from '../shared/catalog.js'
 import { toGB } from '../shared/fit.js'
 import { Controller } from './controller.js'
 import { buildDiagnostics, filterLog } from './diag.js'
@@ -58,7 +57,7 @@ async function diagnostics() {
     cpu: `${os.cpus()[0]?.model ?? '알 수 없음'} x${os.cpus().length}`,
     memoryGB: controller.memoryGB,
     freeGB: toGB(os.freemem()),
-    model: findModel(engine.key)?.name ?? '선택 안 함',
+    model: controller.find(engine.key)?.name ?? '선택 안 함',
     useGpu: controller.settings.useGpu,
     device: engine.device ?? (engine.status === 'error' ? '열기 실패' : '-'),
     loadSeconds: engine.loadMs ? `${(engine.loadMs / 1000).toFixed(1)}초` : '-',
@@ -69,6 +68,34 @@ async function diagnostics() {
   })
   clipboard.writeText(text)
   return text
+}
+
+async function importFile(replaceKey) {
+  const { canceled, filePaths } = await dialog.showOpenDialog(window, {
+    title: '모델 파일 불러오기',
+    properties: ['openFile'],
+    filters: [{ name: 'GGUF 모델', extensions: ['gguf'] }],
+  })
+  if (canceled || !filePaths[0]) return null
+  return controller.importFile(filePaths[0], replaceKey)
+}
+
+/** @returns 저장한 파일 이름. 취소하면 null */
+async function saveResults() {
+  const today = new Date().toLocaleDateString('sv-SE')
+  const { canceled, filePath } = await dialog.showSaveDialog(window, {
+    title: '결과 저장',
+    defaultPath: path.join(app.getPath('documents'), `말동무-결과-${today}.md`),
+    filters: [{ name: '글 파일', extensions: ['md', 'txt'] }],
+  })
+  if (canceled || !filePath) return null
+  try {
+    // 앞에 BOM을 둬 어느 편집기에서 열어도 한글이 깨지지 않게 한다.
+    await writeFile(filePath, `\uFEFF${controller.exportText()}`, 'utf8')
+  } catch (error) {
+    return { error: error.message }
+  }
+  return { name: path.basename(filePath) }
 }
 
 /** CI용: 패키지한 앱이 화면까지 뜨는지와 llama-server가 들어 있는지를 파일에 남기고 끝낸다. */
@@ -106,7 +133,16 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.handle('cancel', () => controller.cancelDownload())
     ipcMain.handle('open', (_e, key, options) => void controller.open(key, options))
     ipcMain.handle('gpu', (_e, useGpu) => void controller.setGpu(Boolean(useGpu)))
-    ipcMain.handle('send', (_e, id, messages) => void controller.send(id, messages))
+    ipcMain.handle('send', (_e, conversationId, text) => controller.send(conversationId, text))
+    ipcMain.handle('retry', (_e, conversationId) => controller.retry(conversationId))
+    ipcMain.handle('grade', (_e, conversationId, messageId, grade) => controller.grade(conversationId, messageId, grade))
+    ipcMain.handle('history', async () => (await ready, controller.history.conversations))
+    ipcMain.handle('rescan', () => controller.rescan())
+    ipcMain.handle('remove', (_e, key) => controller.remove(key))
+    ipcMain.handle('find-files', (_e, repo) => controller.findFiles(repo))
+    ipcMain.handle('add-model', (_e, name) => controller.addFromRepo(name))
+    ipcMain.handle('import-file', (_e, replaceKey) => importFile(replaceKey))
+    ipcMain.handle('save-results', saveResults)
     ipcMain.handle('stop', () => controller.stopChat())
     ipcMain.handle('diagnostics', diagnostics)
     ipcMain.handle('open-data', () => shell.openPath(app.getPath('userData')))
@@ -115,14 +151,14 @@ if (!app.requestSingleInstanceLock()) {
     if (smokeFile) smoke()
   })
   app.on('window-all-closed', () => app.quit())
-  // llama-server가 끝난 것을 확인하고 종료한다(SIGTERM, 4초 뒤 SIGKILL).
+  // llama-server가 끝난 것을 확인하고(SIGTERM, 4초 뒤 SIGKILL) 남은 저장을 마친 뒤 종료한다.
   let stopping = false
   app.on('will-quit', (event) => {
-    if (stopping || !llama.child) return
+    if (stopping || !controller) return
     event.preventDefault()
     stopping = true
-    controller?.stopChat()
-    llama.stop().finally(() => app.quit())
+    controller.stopChat()
+    Promise.allSettled([llama.stop(), controller.flush()]).finally(() => app.quit())
   })
   process.on('exit', () => llama.killNow())
 }

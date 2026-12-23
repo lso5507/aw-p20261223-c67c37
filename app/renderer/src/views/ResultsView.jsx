@@ -1,4 +1,4 @@
-// S3 결과. docs/design/screens/results.html 이식. 채점 저장·집계·파일 저장은 구간 2에서 붙인다.
+// S3 결과. docs/design/screens/results.html 이식. 값은 모두 props로 받는다.
 import { tpsLabel } from '../../../shared/format.js'
 
 const th = 'py-3.5 font-body-sm text-body-sm font-medium text-on-surface-variant'
@@ -36,7 +36,7 @@ export default function ResultsView({ rows, asked, note, onBack, onSave }) {
                     const tone = r.asked ? 'text-on-surface' : 'text-on-surface-variant'
                     const graded = r.good + r.bad
                     return (
-                      <tr key={r.name} className="transition-colors duration-150 hover:bg-surface-container-low/50">
+                      <tr key={r.key ?? r.name} className="transition-colors duration-150 hover:bg-surface-container-low/50">
                         <td className={`py-5 pr-4 font-body-md text-body-md anywhere ${tone} ${i === 0 && r.asked ? 'font-medium' : ''}`}>{r.name}</td>
                         <td className={`${num} px-4 ${tone}`}>{r.asked}</td>
                         <td className={`${num} px-4 whitespace-nowrap ${tone}`}>

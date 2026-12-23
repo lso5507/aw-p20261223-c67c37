@@ -57,6 +57,8 @@ export class LlamaServer {
     await this.stop()
     const port = await freePort()
     const apiKey = randomBytes(24).toString('hex')
+    // 모델을 바꾸는 사이에 취소된 열기가 서버를 띄우지 않게 한다.
+    if (signal?.aborted) throw new Error('모델 열기를 취소했습니다.')
     const args = ['--host', '127.0.0.1', '--port', String(port), '-m', modelFile, '-c', '8192', '-np', '1',
       '--jinja', '--reasoning', 'off', '--no-ui', '-lv', '4']
     if (!gpu) args.push('--device', 'none')
@@ -99,12 +101,13 @@ export class LlamaServer {
     const base = `http://127.0.0.1:${port}`
     for (;;) {
       if (signal?.aborted) {
-        await this.stop()
+        // 그사이 다른 열기가 띄운 서버는 건드리지 않고 자기 프로세스만 끝낸다.
+        await this.stop(child)
         throw new Error('모델 열기를 취소했습니다.')
       }
       if (exited !== null) throw new Error(`llama-server가 종료됐습니다 (${exited}).`)
       if (Date.now() - began > timeoutMs) {
-        await this.stop()
+        await this.stop(child)
         throw new Error('모델을 여는 시간이 너무 오래 걸립니다.')
       }
       try {
@@ -126,10 +129,9 @@ export class LlamaServer {
     return { port, apiKey, device: parseDevice(this.log), loadMs: Date.now() - began }
   }
 
-  async stop() {
-    const child = this.child
+  async stop(child = this.child) {
     if (!child) return
-    this.child = null
+    if (this.child === child) this.child = null
     if (child.exitCode !== null || child.signalCode !== null) return
     const gone = new Promise((resolve) => child.once('exit', resolve))
     child.kill()
