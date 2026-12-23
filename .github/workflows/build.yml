@@ -96,8 +96,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
+          version=$(node -p "require('./package.json').version")
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --verify-tag --prerelease \
-            --title "속도 확인판 $TAG" --notes-file ../docs/install.md || gh release view "$TAG" >/dev/null
+            --title "말동무 $version 시험판 ($TAG)" --notes-file ../docs/install.md || gh release view "$TAG" >/dev/null
           gh release upload "$TAG" release/*-setup.exe ../docs/install.md --clobber
 
   mac:
@@ -149,6 +150,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
+          version=$(node -p "require('./package.json').version")
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --verify-tag --prerelease \
-            --title "속도 확인판 $TAG" --notes-file ../docs/install.md || gh release view "$TAG" >/dev/null
+            --title "말동무 $version 시험판 ($TAG)" --notes-file ../docs/install.md || gh release view "$TAG" >/dev/null
           gh release upload "$TAG" release/*.dmg --clobber

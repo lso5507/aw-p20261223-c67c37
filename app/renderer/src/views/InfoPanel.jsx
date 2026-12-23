@@ -1,5 +1,6 @@
 // S4 모델·정보. 시안이 없어 DESIGN.md 6·8절대로 오른쪽 420 패널에 대화 화면의 토큰을 쓴다.
 import { useEffect, useRef } from 'react'
+import { version } from '../../../package.json'
 import { secondaryButton } from './ui.js'
 
 const head = 'font-body-sm text-body-sm font-medium text-on-surface-variant'
@@ -41,6 +42,7 @@ export default function InfoPanel({ modelName, engine, useGpu, onGpu, onModels, 
         <section className={section}>
           <h3 className={head}>라이선스</h3>
           <p className="font-body-sm text-body-sm text-on-surface-variant">llama.cpp (MIT), Pretendard와 Gowun Batang (OFL 1.1), Material Symbols (Apache-2.0). 모델의 라이선스는 모델 목록에 적혀 있습니다.</p>
+          <p className="font-body-sm text-body-sm text-on-surface-variant tabular-nums">말동무 {version} 시험판</p>
         </section>
       </div>
     </div>
