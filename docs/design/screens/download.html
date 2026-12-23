@@ -3,13 +3,12 @@
 <html lang="ko"><head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>말동무 - 모델 내려받기</title>
+<title>말동무 - 모델 고르기</title>
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
 <script id="tailwind-config">
     tailwind.config = {
@@ -124,89 +123,225 @@
   </style>
 </head>
 <body class="manuscript-bg text-on-surface font-body-md text-body-md h-screen w-screen overflow-hidden flex items-center justify-center p-6 select-none">
-<main class="w-full max-w-[640px] bg-surface-container-lowest border border-outline-variant rounded-lg p-8 flex flex-col gap-8">
-<!-- Header Section -->
-<header class="flex flex-col gap-2">
+<main class="w-full max-w-[880px] h-full max-h-full bg-surface-container-lowest border border-outline-variant rounded-lg flex flex-col overflow-hidden">
+<!-- Fixed Header -->
+<header class="shrink-0 px-8 pt-7 pb-5 border-b border-outline-variant/60 flex flex-col gap-1.5">
 <div class="flex items-baseline justify-between gap-4">
-<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">내 PC에서 한글로 대화해 보기</h1>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">모델 고르기</h1>
 <span class="font-body-sm text-body-sm text-on-surface-variant shrink-0">이 PC 메모리 16GB</span>
 </div>
 <p class="font-body-sm text-body-sm text-on-surface-variant">
-        모델은 한 번만 받습니다. 대화는 이 PC 밖으로 나가지 않습니다.
+        모델은 고른 것만 받습니다. 대화는 이 PC 밖으로 나가지 않습니다.
       </p>
 </header>
-<!-- Model Selection Section -->
-<section aria-label="모델 선택" class="flex flex-col gap-3">
-<!-- Option 1: Selected & Disabled -->
-<label class="flex items-center justify-between px-4 py-3.5 rounded-lg border border-primary/40 bg-surface-container-low cursor-not-allowed">
-<div class="flex items-center gap-3">
-<input checked="" class="sr-only" disabled="" name="model" type="radio" value="e4b"/>
-<span aria-hidden="true" class="w-4 h-4 rounded-full border border-primary/60 flex items-center justify-center shrink-0">
-<span class="w-2 h-2 rounded-full bg-primary/60"></span>
+<!-- Scrollable Middle Area -->
+<div class="flex-1 overflow-y-auto px-8 py-2">
+<fieldset aria-label="모델 목록" class="flex flex-col">
+<!-- 1. Gemma 4 E4B (Preselected) -->
+<label class="group flex items-start gap-3.5 py-3.5 border-b border-outline-variant/60 cursor-pointer hover:bg-surface-container-low/50 transition-colors">
+<input checked="" class="sr-only peer" data-name="Gemma 4 E4B" data-size="5.15GB" name="model" type="radio" value="gemma-4-e4b"/>
+<span aria-hidden="true" class="mt-1 w-4 h-4 rounded-full border border-outline peer-checked:border-[#1f6b4f] flex items-center justify-center shrink-0">
+<span class="w-2 h-2 rounded-full bg-[#1f6b4f] opacity-0 peer-checked:opacity-100"></span>
 </span>
-<span class="font-body-md text-body-md text-on-surface/80">기본 · Gemma 4 E4B</span>
+<div class="flex-1 min-w-0 flex flex-col gap-0.5">
+<div class="flex items-baseline justify-between gap-4 flex-wrap">
+<div class="flex items-center gap-2">
+<span class="font-medium text-on-surface">Gemma 4 E4B</span>
+<span class="px-1.5 py-0.5 text-[11px] leading-none font-medium rounded bg-secondary-container text-[#1f6b4f]">추천</span>
 </div>
-<span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">5.15GB</span>
+<div class="flex items-center gap-4 font-body-sm text-body-sm text-on-surface-variant tabular-nums">
+<span>Google 공식</span>
+<span>5.15GB</span>
+<span>16GB 권장</span>
+<span class="text-on-surface font-medium">맞음</span>
+<span>Apache-2.0</span>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">답이 긴 편이고 맞춤법이 틀릴 때가 있음</p>
+</div>
 </label>
-<!-- Option 2: Unselected & Disabled -->
-<label class="flex items-center justify-between px-4 py-3.5 rounded-lg border border-outline-variant bg-surface-container-lowest opacity-55 cursor-not-allowed">
-<div class="flex items-center gap-3">
-<input class="sr-only" disabled="" name="model" type="radio" value="e2b"/>
-<span aria-hidden="true" class="w-4 h-4 rounded-full border border-outline-variant flex items-center justify-center shrink-0"></span>
-<span class="font-body-md text-body-md text-on-surface-variant">가벼움 · Gemma 4 E2B</span>
+<!-- 2. Gemma 4 E2B -->
+<label class="group flex items-start gap-3.5 py-3.5 border-b border-outline-variant/60 cursor-pointer hover:bg-surface-container-low/50 transition-colors">
+<input class="sr-only peer" data-name="Gemma 4 E2B" data-size="3.35GB" name="model" type="radio" value="gemma-4-e2b"/>
+<span aria-hidden="true" class="mt-1 w-4 h-4 rounded-full border border-outline peer-checked:border-[#1f6b4f] flex items-center justify-center shrink-0">
+<span class="w-2 h-2 rounded-full bg-[#1f6b4f] opacity-0 peer-checked:opacity-100"></span>
+</span>
+<div class="flex-1 min-w-0 flex flex-col gap-0.5">
+<div class="flex items-baseline justify-between gap-4 flex-wrap">
+<div class="flex items-center gap-2">
+<span class="font-medium text-on-surface">Gemma 4 E2B</span>
 </div>
-<span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">3.35GB</span>
+<div class="flex items-center gap-4 font-body-sm text-body-sm text-on-surface-variant tabular-nums">
+<span>Google 공식</span>
+<span>3.35GB</span>
+<span>8GB 권장</span>
+<span class="text-on-surface font-medium">맞음</span>
+<span>Apache-2.0</span>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">빠른 대신 설명이 빠질 수 있음</p>
+</div>
 </label>
-<!-- Option 3: Unselected & Disabled -->
-<label class="flex items-center justify-between px-4 py-3.5 rounded-lg border border-outline-variant bg-surface-container-lowest opacity-55 cursor-not-allowed">
-<div class="flex items-center gap-3">
-<input class="sr-only" disabled="" name="model" type="radio" value="12b"/>
-<span aria-hidden="true" class="w-4 h-4 rounded-full border border-outline-variant flex items-center justify-center shrink-0"></span>
-<span class="font-body-md text-body-md text-on-surface-variant">더 좋은 답 · Gemma 4 12B</span>
+<!-- 3. Gemma 4 12B -->
+<label class="group flex items-start gap-3.5 py-3.5 border-b border-outline-variant/60 cursor-pointer hover:bg-surface-container-low/50 transition-colors">
+<input class="sr-only peer" data-name="Gemma 4 12B" data-size="6.98GB" name="model" type="radio" value="gemma-4-12b"/>
+<span aria-hidden="true" class="mt-1 w-4 h-4 rounded-full border border-outline peer-checked:border-[#1f6b4f] flex items-center justify-center shrink-0">
+<span class="w-2 h-2 rounded-full bg-[#1f6b4f] opacity-0 peer-checked:opacity-100"></span>
+</span>
+<div class="flex-1 min-w-0 flex flex-col gap-0.5">
+<div class="flex items-baseline justify-between gap-4 flex-wrap">
+<div class="flex items-center gap-2">
+<span class="font-medium text-on-surface">Gemma 4 12B</span>
 </div>
-<span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">6.98GB</span>
+<div class="flex items-center gap-4 font-body-sm text-body-sm text-on-surface-variant tabular-nums">
+<span>Google 공식</span>
+<span>6.98GB</span>
+<span>24GB 권장</span>
+<span class="text-on-surface font-medium">빠듯함</span>
+<span>Apache-2.0</span>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">시험에서 답이 가장 고름. 느림</p>
+</div>
 </label>
-</section>
-<!-- Download Progress Section -->
-<section aria-label="내려받기 진행 상태" class="flex flex-col gap-4 pt-2 border-t border-outline-variant/60">
-<!-- 20 Manuscript-paper (원고지) Cells -->
-<div aria-valuemax="100" aria-valuemin="0" aria-valuenow="50" class="grid grid-cols-20 gap-1.5" role="progressbar" style="grid-template-columns: repeat(20, minmax(0, 1fr));">
-<!-- 10 Filled Cells -->
-<div class="aspect-square rounded-sm bg-primary-container"></div>
-<div class="aspect-square rounded-sm bg-primary-container"></div>
-<div class="aspect-square rounded-sm bg-primary-container"></div>
-<div class="aspect-square rounded-sm bg-primary-container"></div>
-<div class="aspect-square rounded-sm bg-primary-container"></div>
-<div class="aspect-square rounded-sm bg-primary-container"></div>
-<div class="aspect-square rounded-sm bg-primary-container"></div>
-<div class="aspect-square rounded-sm bg-primary-container"></div>
-<div class="aspect-square rounded-sm bg-primary-container"></div>
-<div class="aspect-square rounded-sm bg-primary-container"></div>
-<!-- 10 Unfilled Cells -->
-<div class="aspect-square rounded-sm border border-outline-variant bg-surface-container-lowest"></div>
-<div class="aspect-square rounded-sm border border-outline-variant bg-surface-container-lowest"></div>
-<div class="aspect-square rounded-sm border border-outline-variant bg-surface-container-lowest"></div>
-<div class="aspect-square rounded-sm border border-outline-variant bg-surface-container-lowest"></div>
-<div class="aspect-square rounded-sm border border-outline-variant bg-surface-container-lowest"></div>
-<div class="aspect-square rounded-sm border border-outline-variant bg-surface-container-lowest"></div>
-<div class="aspect-square rounded-sm border border-outline-variant bg-surface-container-lowest"></div>
-<div class="aspect-square rounded-sm border border-outline-variant bg-surface-container-lowest"></div>
-<div class="aspect-square rounded-sm border border-outline-variant bg-surface-container-lowest"></div>
-<div class="aspect-square rounded-sm border border-outline-variant bg-surface-container-lowest"></div>
+<!-- 4. Gemma 4 26B-A4B -->
+<label class="group flex items-start gap-3.5 py-3.5 border-b border-outline-variant/60 cursor-pointer hover:bg-surface-container-low/50 transition-colors">
+<input class="sr-only peer" data-name="Gemma 4 26B-A4B" data-size="14.44GB" name="model" type="radio" value="gemma-4-26b-a4b"/>
+<span aria-hidden="true" class="mt-1 w-4 h-4 rounded-full border border-outline peer-checked:border-[#1f6b4f] flex items-center justify-center shrink-0">
+<span class="w-2 h-2 rounded-full bg-[#1f6b4f] opacity-0 peer-checked:opacity-100"></span>
+</span>
+<div class="flex-1 min-w-0 flex flex-col gap-0.5">
+<div class="flex items-baseline justify-between gap-4 flex-wrap">
+<div class="flex items-center gap-2">
+<span class="font-medium text-on-surface">Gemma 4 26B-A4B</span>
 </div>
-<!-- Progress Info & Pause Button -->
-<div class="flex items-center justify-between gap-4">
-<span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">2.6GB / 5.15GB · 약 4분 남음</span>
-<button class="px-4 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-body-sm text-body-sm hover:bg-surface-container-low transition-colors duration-150" type="button">
-          일시정지
+<div class="flex items-center gap-4 font-body-sm text-body-sm text-on-surface-variant tabular-nums">
+<span>Google 공식</span>
+<span>14.44GB</span>
+<span>32GB 권장</span>
+<span class="text-[#b3261e] font-medium">부족</span>
+<span>Apache-2.0</span>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">한국어 직접 시험 안 함</p>
+</div>
+</label>
+<!-- 5. Qwen3.5 2B -->
+<label class="group flex items-start gap-3.5 py-3.5 border-b border-outline-variant/60 cursor-pointer hover:bg-surface-container-low/50 transition-colors">
+<input class="sr-only peer" data-name="Qwen3.5 2B" data-size="1.28GB" name="model" type="radio" value="qwen3.5-2b"/>
+<span aria-hidden="true" class="mt-1 w-4 h-4 rounded-full border border-outline peer-checked:border-[#1f6b4f] flex items-center justify-center shrink-0">
+<span class="w-2 h-2 rounded-full bg-[#1f6b4f] opacity-0 peer-checked:opacity-100"></span>
+</span>
+<div class="flex-1 min-w-0 flex flex-col gap-0.5">
+<div class="flex items-baseline justify-between gap-4 flex-wrap">
+<div class="flex items-center gap-2">
+<span class="font-medium text-on-surface">Qwen3.5 2B</span>
+</div>
+<div class="flex items-center gap-4 font-body-sm text-body-sm text-on-surface-variant tabular-nums">
+<span>Unsloth 변환</span>
+<span>1.28GB</span>
+<span>8GB 권장</span>
+<span class="text-on-surface font-medium">맞음</span>
+<span>Apache-2.0</span>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">한국어 직접 시험 안 함</p>
+</div>
+</label>
+<!-- 6. Qwen3.5 4B -->
+<label class="group flex items-start gap-3.5 py-3.5 border-b border-outline-variant/60 cursor-pointer hover:bg-surface-container-low/50 transition-colors">
+<input class="sr-only peer" data-name="Qwen3.5 4B" data-size="2.74GB" name="model" type="radio" value="qwen3.5-4b"/>
+<span aria-hidden="true" class="mt-1 w-4 h-4 rounded-full border border-outline peer-checked:border-[#1f6b4f] flex items-center justify-center shrink-0">
+<span class="w-2 h-2 rounded-full bg-[#1f6b4f] opacity-0 peer-checked:opacity-100"></span>
+</span>
+<div class="flex-1 min-w-0 flex flex-col gap-0.5">
+<div class="flex items-baseline justify-between gap-4 flex-wrap">
+<div class="flex items-center gap-2">
+<span class="font-medium text-on-surface">Qwen3.5 4B</span>
+</div>
+<div class="flex items-center gap-4 font-body-sm text-body-sm text-on-surface-variant tabular-nums">
+<span>Unsloth 변환</span>
+<span>2.74GB</span>
+<span>16GB 권장</span>
+<span class="text-on-surface font-medium">맞음</span>
+<span>Apache-2.0</span>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">중국어·일본어 글자가 자주 섞임(8개 중 3개)</p>
+</div>
+</label>
+<!-- 7. Qwen3.5 9B -->
+<label class="group flex items-start gap-3.5 py-3.5 border-b border-outline-variant/60 cursor-pointer hover:bg-surface-container-low/50 transition-colors">
+<input class="sr-only peer" data-name="Qwen3.5 9B" data-size="5.68GB" name="model" type="radio" value="qwen3.5-9b"/>
+<span aria-hidden="true" class="mt-1 w-4 h-4 rounded-full border border-outline peer-checked:border-[#1f6b4f] flex items-center justify-center shrink-0">
+<span class="w-2 h-2 rounded-full bg-[#1f6b4f] opacity-0 peer-checked:opacity-100"></span>
+</span>
+<div class="flex-1 min-w-0 flex flex-col gap-0.5">
+<div class="flex items-baseline justify-between gap-4 flex-wrap">
+<div class="flex items-center gap-2">
+<span class="font-medium text-on-surface">Qwen3.5 9B</span>
+</div>
+<div class="flex items-center gap-4 font-body-sm text-body-sm text-on-surface-variant tabular-nums">
+<span>Unsloth 변환</span>
+<span>5.68GB</span>
+<span>16GB 권장</span>
+<span class="text-on-surface font-medium">맞음</span>
+<span>Apache-2.0</span>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">중국어가 가끔 섞임(8개 중 1개)</p>
+</div>
+</label>
+<!-- 8. Midm 2.0 Mini -->
+<label class="group flex items-start gap-3.5 py-3.5 border-b border-outline-variant/60 cursor-pointer hover:bg-surface-container-low/50 transition-colors">
+<input class="sr-only peer" data-name="Midm 2.0 Mini" data-size="1.43GB" name="model" type="radio" value="midm-2.0-mini"/>
+<span aria-hidden="true" class="mt-1 w-4 h-4 rounded-full border border-outline peer-checked:border-[#1f6b4f] flex items-center justify-center shrink-0">
+<span class="w-2 h-2 rounded-full bg-[#1f6b4f] opacity-0 peer-checked:opacity-100"></span>
+</span>
+<div class="flex-1 min-w-0 flex flex-col gap-0.5">
+<div class="flex items-baseline justify-between gap-4 flex-wrap">
+<div class="flex items-center gap-2">
+<span class="font-medium text-on-surface">Midm 2.0 Mini</span>
+</div>
+<div class="flex items-center gap-4 font-body-sm text-body-sm text-on-surface-variant tabular-nums">
+<span>mykor 변환</span>
+<span>1.43GB</span>
+<span>8GB 권장</span>
+<span class="text-on-surface font-medium">맞음</span>
+<span>MIT</span>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">문장은 자연스러우나 지식이 약함</p>
+</div>
+</label>
+</fieldset>
+<!-- Secondary Actions Below List -->
+<div class="flex items-center gap-3 py-4">
+<button class="px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-body-sm text-body-sm hover:bg-surface-container-low transition-colors" type="button">
+          Hugging Face에서 추가
+        </button>
+<button class="px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-body-sm text-body-sm hover:bg-surface-container-low transition-colors" type="button">
+          PC의 파일 불러오기
         </button>
 </div>
-</section>
-<!-- Footer Action -->
-<footer>
-<button class="w-full py-3 rounded-lg bg-primary-container/50 text-on-primary/80 font-body-md text-body-md cursor-not-allowed" disabled="" type="button">
-        내려받는 중
+</div>
+<!-- Fixed Bottom Bar -->
+<footer class="shrink-0 px-8 py-4 border-t border-outline-variant/60 bg-surface-container-lowest flex items-center justify-between gap-4">
+<span class="font-body-md text-body-md text-on-surface tabular-nums" id="selected-summary">선택: Gemma 4 E4B 5.15GB</span>
+<button class="px-6 py-2.5 rounded-lg bg-[#1f6b4f] text-on-primary font-body-md text-body-md font-medium hover:bg-primary transition-colors" type="button">
+        모델 내려받기
       </button>
 </footer>
 </main>
+<script>
+    const radios = document.querySelectorAll('input[name="model"]');
+    const summary = document.getElementById('selected-summary');
+    radios.forEach(radio => {
+      radio.addEventListener('change', () => {
+        if (radio.checked) {
+          summary.textContent = `선택: ${radio.dataset.name} ${radio.dataset.size}`;
+        }
+      });
+    });
+  </script>
 </body></html>
