@@ -5,6 +5,7 @@ import { mkdir, open, rename, rm, stat, statfs } from 'node:fs/promises'
 import path from 'node:path'
 
 const SPACE_MARGIN = 200 * 1024 * 1024
+const WRITE_BLOCK = 4 * 1024 * 1024
 
 export class DownloadError extends Error {
   /** @param {'NET'|'DISK'|'CORRUPT'|'ABORT'} code */
@@ -99,12 +100,34 @@ async function fetchInto({ url, part, have, size, signal, onProgress, fetchImpl,
     file = await open(part, have > 0 ? 'a' : 'w')
     let received = have
     onProgress({ phase: 'downloading', received, total: size })
-    for await (const chunk of response.body) {
-      kick()
-      await file.write(chunk)
-      received += chunk.length
-      onProgress({ phase: 'downloading', received, total: size })
-      if (received > size) break
+    // 조각(16~128KB)마다 쓰기를 기다리면 그때마다 수신이 멈춘다. 모아서 쓰고, 쓰는 동안에도 다음 조각을 받는다.
+    let pending = []
+    let buffered = 0
+    let writing = Promise.resolve()
+    const flush = async () => {
+      await writing
+      if (!buffered) return
+      const block = Buffer.concat(pending, buffered)
+      pending = []
+      buffered = 0
+      writing = file.writeFile(block)
+      // 실패는 다음 flush에서 받는다. 그 전에 처리되지 않은 거부로 잡히지 않게 한다.
+      writing.catch(() => {})
+    }
+    try {
+      for await (const chunk of response.body) {
+        kick()
+        pending.push(chunk)
+        buffered += chunk.length
+        received += chunk.length
+        onProgress({ phase: 'downloading', received, total: size })
+        if (received > size) break
+        if (buffered >= WRITE_BLOCK) await flush()
+      }
+    } finally {
+      // 끊기거나 멈춰도 받은 만큼은 남겨야 이어받는다.
+      await flush()
+      await writing
     }
   } catch (error) {
     if (error instanceof DownloadError) throw error

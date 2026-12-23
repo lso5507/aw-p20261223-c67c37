@@ -39,6 +39,16 @@ jobs:
           node scripts/check-pe-imports.mjs vendor/llama/win32-x64
           if ($LASTEXITCODE) { throw '필요한 DLL이 빠졌습니다.' }
       - run: npm run dist -- --win --x64
+      # 앱 내려받기 속도를 curl과 비교한다. 앞부분 200MB만, 경로당 최대 30초. 느리면 경고만 남기고 배포는 진행한다.
+      - name: 내려받기 속도 검사
+        shell: bash
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          node scripts/bench-download.mjs || failed=1
+          npx install-electron
+          npx electron scripts/bench-download.mjs || failed=1
+          test -z "$failed"
       # 이 러너에서는 Node 내려받기가 30분 제한을 넘길 만큼 느려 curl로 미리 받는다. 크기가 맞는 파일이 있으면 smoke.mjs는 받지 않는다.
       - name: 검사용 모델 받기 (curl, SHA-256 확인)
         shell: pwsh
@@ -106,6 +116,16 @@ jobs:
       - run: npm run dist -- --mac --arm64
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      # 앱 내려받기 속도를 curl과 비교한다. 앞부분 200MB만, 경로당 최대 30초. 느리면 경고만 남기고 배포는 진행한다.
+      - name: 내려받기 속도 검사
+        shell: bash
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          node scripts/bench-download.mjs || failed=1
+          npx install-electron
+          npx electron scripts/bench-download.mjs || failed=1
+          test -z "$failed"
       - name: dmg에서 한글 폴더로 복사해 서명과 한글 답 확인
         run: |
           base="$RUNNER_TEMP/한글 폴더"
