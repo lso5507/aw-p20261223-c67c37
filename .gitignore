@@ -1,0 +1,9 @@
+# 작업 공간은 GitHub 비공개 저장소로 push된다. 비밀값과 빌드 산출물은 올리지 않는다.
+node_modules/
+.env
+.env.*
+.vercel/
+dist/
+*.log
+# 제작 점검용 녹화 영상은 크다. 근거는 추출한 프레임(png)과 기록으로 남긴다.
+*.webm
