@@ -39,6 +39,19 @@ jobs:
           node scripts/check-pe-imports.mjs vendor/llama/win32-x64
           if ($LASTEXITCODE) { throw '필요한 DLL이 빠졌습니다.' }
       - run: npm run dist -- --win --x64
+      # 이 러너에서는 Node 내려받기가 30분 제한을 넘길 만큼 느려 curl로 미리 받는다. 크기가 맞는 파일이 있으면 smoke.mjs는 받지 않는다.
+      - name: 검사용 모델 받기 (curl, SHA-256 확인)
+        shell: pwsh
+        timeout-minutes: 15
+        run: |
+          $m = node -e "import('./shared/catalog.js').then(c => console.log(JSON.stringify(c.findModel('gemma4-e2b'))))" | ConvertFrom-Json
+          $tmp = "$env:RUNNER_TEMP\model.part"
+          curl.exe -sSfL --retry 3 -o $tmp -w "curl: %{size_download} bytes, %{speed_download} B/s, %{time_total}s`n" $m.url
+          if ($LASTEXITCODE) { throw '모델 내려받기 실패' }
+          if ((Get-FileHash $tmp -Algorithm SHA256).Hash -ne $m.sha256) { throw '모델 SHA-256 불일치' }
+          $models = "$env:RUNNER_TEMP\한글 폴더\모델"
+          New-Item -ItemType Directory -Force $models | Out-Null
+          Move-Item $tmp (Join-Path $models $m.file)
       - name: 한글 폴더에 설치하고 패키지 안의 llama-server로 한글 답 확인
         shell: pwsh
         run: |
