@@ -58,3 +58,12 @@
 ## 5단계 답글 (원문, 승인 아님)
 "로컬 LLM은 프로그램에 동봉될 필요는 없고 사용자가 원하는 로컬 LLM을 선택할수있습니다. 선택하여 그떄 다운로드 받는형태"
 → 계획 v2: 모델 선택 화면(추천 목록 + Hugging Face GGUF 직접 추가 + PC의 GGUF 파일 불러오기), 선택 시 다운로드
+
+## 5~6단계 (2026-12-24)
+- 현재 단계/상태: 6단계 개발. 계획 v2 승인(leeseokwoon)
+- 구간 0 완료: 브랜치 build/stage0, 배포 커밋 201d82c (태그 build-stage0-2)
+- 저장소(비공개): https://github.com/lso5507/aw-p20261223-c67c37
+- Release(pre-release): .../releases/tag/build-stage0-2 (build-stage0-1은 dmg만 있는 불완전본, 안내하지 않음)
+- CI: Win/Mac 빌드·한글 답 검사 통과. Actions 사용 약 110분(추정)
+- 이슈: Windows 러너에서 앱 다운로더가 약 1.6MB/s(curl 445MB/s) → 점검 필요
+- 대기: 요청자 PC 설치·속도·Enter 확인. 그동안 구간 1~3 진행
