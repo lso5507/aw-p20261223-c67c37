@@ -7,42 +7,11 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { existsSync, linkSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { _electron } from 'playwright-core'
+import { driver, root } from './app-driver.mjs'
 
-const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const data = path.resolve(process.argv[2])
 const shots = path.resolve(process.argv[3])
-mkdirSync(shots, { recursive: true })
-const errors = []
-
-async function launch() {
-  const app = await _electron.launch({
-    executablePath: path.join(root, 'node_modules', 'electron', 'dist', 'electron'),
-    args: [root, '--no-sandbox'],
-    env: { ...process.env, MALDONGMU_DATA: data },
-  })
-  const page = await app.firstWindow()
-  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
-  page.on('pageerror', (e) => errors.push(e.message))
-  await page.waitForSelector('h1, textarea')
-  await page.evaluate(() => document.fonts.ready)
-  return { app, page }
-}
-
-const size = async (app, page, width, height) => {
-  await app.evaluate(({ BrowserWindow }, s) => BrowserWindow.getAllWindows()[0].setContentSize(...s), [width, height])
-  await page.waitForTimeout(300)
-}
-const shoot = async (app, page, name) => {
-  for (const [w, h] of [[1280, 1024], [1440, 900], [720, 560]]) {
-    await size(app, page, w, h)
-    await page.screenshot({ path: path.join(shots, `${name}-${w}.png`) })
-    const overflow = await page.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight])
-    assert.ok(overflow.every((px) => px <= 0), `${name} ${w}: 창 전체 넘침 ${overflow}px`)
-  }
-  await size(app, page, 1280, 860)
-}
+const { launch, size, shoot, report } = driver(data, shots)
 
 let { app, page } = await launch()
 const installed = await page.evaluate(() => window.app.getState().then((s) => s.models.some((m) => m.installed)))
@@ -280,4 +249,4 @@ assert.ok(!existsSync(path.join(data, 'models', 'gemma4-e2b')))
 assert.equal(readJson('history.json').conversations.length, before.conversations.length)
 await shoot(app, page, 'models-after-delete')
 await app.close()
-console.log('콘솔 오류:', errors.length ? errors : '없음')
+report(path.join(root, '..', 'docs', 'craft', 'audit', 'e2e.json'))

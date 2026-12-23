@@ -9,6 +9,7 @@ export default function Chat({ state, conversations, activeId, draft, onDraft, o
   const [info, setInfo] = useState(false)
   const scroller = useRef(null)
   const follow = useRef(true)
+  const lastTop = useRef(0)
   const input = useRef(null)
   const model = models.find((m) => m.key === engine.key)
   const messages = conversations.find((c) => c.id === activeId)?.messages ?? []
@@ -21,10 +22,14 @@ export default function Chat({ state, conversations, activeId, draft, onDraft, o
   }
   useEffect(() => input.current?.focus(), [])
   useLayoutEffect(toBottom, [messages])
+  // 창 크기가 바뀌거나 알림 줄이 생겨 대화 영역이 달라져도 맨 아래를 따라간다.
+  const hasMessages = messages.length > 0
   useEffect(() => {
-    window.addEventListener('resize', toBottom)
-    return () => window.removeEventListener('resize', toBottom)
-  }, [])
+    if (!scroller.current) return
+    const observer = new ResizeObserver(toBottom)
+    observer.observe(scroller.current)
+    return () => observer.disconnect()
+  }, [hasMessages])
 
   const submit = async () => {
     const text = draft.trim()
@@ -52,8 +57,9 @@ export default function Chat({ state, conversations, activeId, draft, onDraft, o
       {engine.status === 'error' && (
         <div role="alert" className="flex flex-wrap items-center gap-2 font-body-sm text-body-sm">
           <span className="text-tertiary mr-1">
-            {engine.crashed ? '모델이 멈췄습니다.' : `모델을 열지 못했습니다.${model?.custom ? ' 이 앱에서 지원하지 않는 모델일 수 있습니다.' : ''}`}
+            {engine.crashed ? '모델이 멈췄습니다.' : `모델을 열지 못했습니다.${model?.custom && model.fit !== 'short' ? ' 이 앱에서 지원하지 않는 모델일 수 있습니다.' : ''}`}
           </span>
+          {model?.fit === 'short' && <span className="text-on-surface-variant mr-1">이 PC의 메모리가 부족할 수 있습니다. 더 작은 모델을 골라 보세요.</span>}
           {engine.crashed && <button className={secondaryButton} type="button" onClick={() => window.app.open(engine.key)}>다시 열기</button>}
           <button className={secondaryButton} type="button" onClick={() => window.app.open(engine.key, { gpu: false })}>GPU 없이 다시 열기</button>
           <button className={secondaryButton} type="button" onClick={openModels}>다른 모델 고르기</button>
@@ -87,8 +93,11 @@ export default function Chat({ state, conversations, activeId, draft, onDraft, o
         scrollRef={scroller}
         inputRef={input}
         onScroll={(e) => {
+          // 조금이라도 위로 올리면 따라가지 않고, 다시 맨 아래 근처로 내리면 따라간다.
           const el = e.currentTarget
-          follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40
+          const below = el.scrollHeight - el.scrollTop - el.clientHeight
+          follow.current = el.scrollTop < lastTop.current && below > 1 ? false : below < 40
+          lastTop.current = el.scrollTop
         }}
       />
       {info && (

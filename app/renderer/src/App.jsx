@@ -86,7 +86,7 @@ export default function App() {
         />
       )}
       {toast && (
-        <div role="status" className="fixed left-1/2 -translate-x-1/2 bottom-28 z-50 w-max max-w-[calc(100%-32px)] rounded-lg bg-inverse-surface text-inverse-on-surface font-body-sm text-body-sm px-4 py-2.5 shadow-[0_4px_16px_rgba(0,0,0,0.18)]">
+        <div role="status" className="pointer-events-none fixed left-1/2 -translate-x-1/2 bottom-28 z-50 w-max max-w-[calc(100%-32px)] rounded-lg bg-inverse-surface text-inverse-on-surface font-body-sm text-body-sm px-4 py-2.5 shadow-[0_4px_16px_rgba(0,0,0,0.18)]">
           {toast}
         </div>
       )}

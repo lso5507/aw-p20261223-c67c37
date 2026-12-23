@@ -1,0 +1,89 @@
+{
+  "consoleErrors": [],
+  "runs": [
+    {
+      "screen": "state-memory-short",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "state-memory-short",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "state-memory-short",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "state-offline",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "state-offline",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "state-offline",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "state-net-cut",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "state-net-cut",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "state-net-cut",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "state-disk-full",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "state-disk-full",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "state-disk-full",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "state-corrupt",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "state-corrupt",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "state-corrupt",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "info-panel",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "info-panel",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "info-panel",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "state-open-failed-memory",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "state-open-failed-memory",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "state-open-failed-memory",
+      "viewport": "720x560"
+    }
+  ]
+}

@@ -145,7 +145,7 @@ function Footer({ model, models, download, confirmShort, onStart, onUse, onPause
 function Progress({ download, name, onPause, onResume, onCancel }) {
   const { status, received, total, eta, error, shortfall } = download
   const message = {
-    NET: `연결이 끊겼습니다. 받은 ${gb(received, 1)}는 남아 있습니다.`,
+    NET: received ? `연결이 끊겼습니다. 받은 ${gb(received, 1)}는 남아 있습니다.` : '연결할 수 없습니다. 인터넷을 확인해 주세요.',
     DISK: `저장 공간이 ${gb(shortfall ?? 0, 1)} 부족합니다. 비운 뒤 다시 받아 주세요.`,
     CORRUPT: '받은 파일이 원본과 다릅니다.',
   }[error]
