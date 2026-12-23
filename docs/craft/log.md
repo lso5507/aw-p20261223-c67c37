@@ -21,3 +21,10 @@
 - 문구 추가(명세에 없음): "모델이 멈췄습니다."+[다시 열기], 내 모델 목록·지우기 확인 문구. `views/ModelsView.jsx`, `Models.jsx`
 - e2e 주의: 빈 데이터 폴더(또는 E2B만 `ln`)로 시작. `E2E_IMPORT=/tmp/lm/midm2-mini.gguf`. 도중에 죽이면 llama 컨테이너가 남을 수 있어 `docker ps` 확인
 - 캡처 판단: 방향 유지
+
+## 구간 3 나머지 상태·자체 점검 (2026-12-24)
+- 끝: 끊김·공간 부족·손상·메모리 부족·확인 중 화면(`scripts/states.mjs`, C1·M2·P1 포함), 창 크기 변경 뒤 맨 아래 유지, 열린 모델 없이 종료하면 프로세스가 남던 결함 수정(`main/index.js`), 버전 0.2.0·Release 제목, `docs/install.md`
+- 검증(서버): npm test 28/28, states 21화면 ux-audit 지적 0, e2e 57화면 지적 2(4초 알림이 목록 위에 뜬 것), 콘솔 오류 0, compare-design 최대 0.048%
+- 미실행: Windows·Mac CI(새 코드), 요청자 PC(설치·IME·GPU·저장 창)
+- 주의: 검사를 강제로 끊으면 electron·llama 컨테이너가 남는다. `timeout -s KILL` 뒤 `docker ps` 확인. xvfb-run의 종료 코드 1("kill: No such process")은 정리 단계 메시지
+- 캡처 판단: 방향 유지
