@@ -1,0 +1,11 @@
+{
+  "differentPixelPercent": {
+    "download": 0.003,
+    "add-model": 0.006,
+    "chat": 0.048,
+    "chat-empty": 0.005,
+    "results": 0
+  },
+  "limit": 2,
+  "errors": []
+}

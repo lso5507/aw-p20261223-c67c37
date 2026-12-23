@@ -6,6 +6,7 @@ files:
   - main/**
   - shared/**
   - dist/renderer/**
+  - licenses/**
   - package.json
 win:
   target:

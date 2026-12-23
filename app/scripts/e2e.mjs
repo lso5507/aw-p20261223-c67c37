@@ -24,6 +24,7 @@ async function launch() {
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   page.on('pageerror', (e) => errors.push(e.message))
   await page.waitForSelector('h1, textarea')
+  await page.evaluate(() => document.fonts.ready)
   return { app, page }
 }
 
@@ -32,7 +33,7 @@ const size = async (app, page, width, height) => {
   await page.waitForTimeout(300)
 }
 const shoot = async (app, page, name) => {
-  for (const [w, h] of [[1280, 1024], [720, 560]]) {
+  for (const [w, h] of [[1280, 1024], [1440, 900], [720, 560]]) {
     await size(app, page, w, h)
     await page.screenshot({ path: path.join(shots, `${name}-${w}.png`) })
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
@@ -45,7 +46,8 @@ let { app, page } = await launch()
 const installed = await page.evaluate(() => window.app.getState().then((s) => s.models.some((m) => m.installed)))
 if (!installed) {
   await shoot(app, page, 'models-first')
-  await page.getByRole('radio', { name: /Gemma 4 E2B/ }).check()
+  await page.locator('label', { hasText: 'Gemma 4 E2B' }).click()
+  assert.ok(await page.getByRole('radio', { name: /Gemma 4 E2B/ }).isChecked())
   await page.getByRole('button', { name: '모델 내려받기' }).click()
   for (let i = 0; (await page.evaluate(() => window.app.getState().then((s) => s.download?.received ?? 0))) < 3e8; i++) {
     assert.ok(i < 600, '내려받기가 진행되지 않음')
@@ -68,32 +70,34 @@ if (!installed) {
   await page.getByRole('button', { name: '이 모델 사용' }).click()
 }
 
-await page.getByText('준비됨 ·').waitFor({ timeout: 300000 })
+await page.getByText('· 준비됨').filter({ visible: true }).waitFor({ timeout: 300000 })
 await shoot(app, page, 'chat-empty')
 
 const input = page.getByRole('textbox', { name: '메시지' })
 await input.fill('주말에 비가 오면 집에서 뭐 하면 좋을까? 세 가지만 알려 줘')
 await input.evaluate((el) => el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, keyCode: 229, bubbles: true })))
 await page.waitForTimeout(300)
-assert.equal(await page.locator('.mine').count(), 0, '조합 중 Enter는 전송하지 않는다')
+assert.equal(await page.locator('[data-mine]').count(), 0, '조합 중 Enter는 전송하지 않는다')
 await input.press('Shift+Enter')
-assert.equal(await page.locator('.mine').count(), 0, 'Shift+Enter는 전송하지 않는다')
+assert.equal(await page.locator('[data-mine]').count(), 0, 'Shift+Enter는 전송하지 않는다')
 await input.press('Enter')
 await page.getByRole('button', { name: '답 멈추기' }).waitFor()
-await page.waitForFunction(() => document.querySelector('.answer .md')?.innerText.length > 40, null, { timeout: 300000 })
+await page.waitForFunction(() => document.querySelector('article .md')?.innerText.length > 40, null, { timeout: 300000 })
 await shoot(app, page, 'chat-writing')
-await page.locator('.answer .meta').first().waitFor({ timeout: 300000 })
-console.log('답:', (await page.locator('.answer .md').innerText()).slice(0, 400))
-console.log('속도:', await page.locator('.answer .meta').innerText())
+await page.locator('article [data-meta]').first().waitFor({ timeout: 300000 })
+console.log('답:', (await page.locator('article .md').innerText()).slice(0, 400))
+console.log('속도:', await page.locator('article [data-meta]').innerText())
 
 await input.fill('그중 첫 번째를 더 자세히 알려 줘')
 await page.getByRole('button', { name: '보내기' }).click()
-await page.waitForFunction(() => document.querySelectorAll('.answer .md')[1]?.innerText.length > 20, null, { timeout: 300000 })
+await page.waitForFunction(() => document.querySelectorAll('article .md')[1]?.innerText.length > 20, null, { timeout: 300000 })
 await page.getByRole('button', { name: '답 멈추기' }).click()
-await page.locator('.answer').nth(1).getByText('멈춤').waitFor()
-console.log('멈춘 답:', (await page.locator('.answer .md').nth(1).innerText()).slice(0, 200))
+await page.locator('article').nth(1).getByText('멈춤').waitFor()
+console.log('멈춘 답:', (await page.locator('article .md').nth(1).innerText()).slice(0, 200))
 await shoot(app, page, 'chat')
 
+await page.getByRole('button', { name: '모델·정보' }).click()
+await shoot(app, page, 'info-panel')
 await page.getByRole('button', { name: '진단 정보 복사' }).click()
 await page.getByText('복사했습니다').waitFor({ timeout: 30000 })
 const report = await app.evaluate(({ clipboard }) => clipboard.readText())
@@ -102,5 +106,13 @@ console.log('--- 진단 정보\n' + report)
 
 await page.getByRole('button', { name: '모델 고르기' }).click()
 await shoot(app, page, 'models-installed')
+await page.getByRole('button', { name: '대화로 돌아가기' }).click()
+await page.locator('article').first().waitFor()
+assert.equal(await page.locator('article').count(), 2, '화면을 오가도 대화가 남는다')
+await page.getByRole('button', { name: '새 대화' }).click()
+assert.equal(await page.locator('article').count(), 0)
+await page.getByRole('button', { name: /저녁 뭐 먹지/ }).click()
+assert.match(await input.inputValue(), /저녁 뭐 먹지/, '예시 질문은 입력창에만 들어간다')
+assert.equal(await page.locator('[data-mine]').count(), 0)
 await app.close()
 console.log('콘솔 오류:', errors.length ? errors : '없음')

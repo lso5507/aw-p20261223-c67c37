@@ -28,7 +28,7 @@ export default function App() {
     return () => (offState(), offChat())
   }, [])
 
-  if (!state || !screen) return <main className="boot">여는 중</main>
+  if (!state || !screen) return <main className="h-screen grid place-items-center text-on-surface-variant">여는 중</main>
 
   const copyDiagnostics = async () => {
     await window.app.copyDiagnostics()
@@ -50,7 +50,11 @@ export default function App() {
           onDiagnostics={copyDiagnostics}
         />
       )}
-      {toast && <div className="toast" role="status">{toast}</div>}
+      {toast && (
+        <div role="status" className="fixed left-1/2 -translate-x-1/2 bottom-28 z-50 w-max max-w-[calc(100%-32px)] rounded-lg bg-inverse-surface text-inverse-on-surface font-body-sm text-body-sm px-4 py-2.5 shadow-[0_4px_16px_rgba(0,0,0,0.18)]">
+          {toast}
+        </div>
+      )}
     </>
   )
 }
