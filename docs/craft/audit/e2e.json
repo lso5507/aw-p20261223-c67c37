@@ -1,0 +1,247 @@
+{
+  "consoleErrors": [],
+  "runs": [
+    {
+      "screen": "models-first",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "models-first",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "models-first",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "models-downloading",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "models-downloading",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "models-downloading",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "models-paused",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "models-paused",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "models-paused",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "chat-empty",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "chat-empty",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "chat-empty",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "chat-writing",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "chat-writing",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "chat-writing",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "chat",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "chat",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "chat",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "info-panel",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "info-panel",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "info-panel",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "models-installed",
+      "viewport": "1279x1023",
+      "overlaps": [
+        {
+          "a": "p「문장은 자연스러우나 지식이 약함」",
+          "b": "div「복사했습니다. 대화 내용은 들어 있지 않습니다.」",
+          "px": 5368
+        }
+      ]
+    },
+    {
+      "screen": "models-installed",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "models-installed",
+      "viewport": "720x560",
+      "overlaps": [
+        {
+          "a": "p「빠른 대신 설명이 빠질 수 있음」",
+          "b": "div「복사했습니다. 대화 내용은 들어 있지 않습니다.」",
+          "px": 5368
+        }
+      ]
+    },
+    {
+      "screen": "chat-graded",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "chat-graded",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "chat-graded",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "results",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "results",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "results",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "chat-open-failed",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "chat-open-failed",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "chat-open-failed",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "models-confirm",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "models-confirm",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "models-confirm",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "models-imported",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "models-imported",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "models-imported",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "chat-error",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "chat-error",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "chat-error",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "results-two-models",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "results-two-models",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "results-two-models",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "add-model-error",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "add-model-error",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "add-model-error",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "add-model-files",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "add-model-files",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "add-model-files",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "models-added",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "models-added",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "models-added",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "models-after-delete",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "models-after-delete",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "models-after-delete",
+      "viewport": "720x560"
+    }
+  ]
+}
