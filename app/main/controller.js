@@ -6,19 +6,30 @@ import { CATALOG, findModel } from '../shared/catalog.js'
 import { fitOf, fitOfFile, recommendedKey } from '../shared/fit.js'
 import { speedLine } from '../shared/format.js'
 import { exportText } from '../shared/results.js'
-import { streamChat } from './chat.js'
+import { streamChat, SYSTEM_PROMPT } from './chat.js'
 import { DownloadError, downloadFile, sizeOf } from './download.js'
 import { HfError, listGguf } from './hf.js'
 import { contextFor, History } from './history.js'
 import { fileModel, hfModel, ImportError, inspectGguf, Library } from './library.js'
 import { loadSettings, saveSettings } from './settings.js'
 import { flushWrites } from './store.js'
+import { ANSWER_TOKENS, countText, fitHistory } from './tools/budget.js'
+import { extractFile } from './tools/extract.js'
+import { splitSections } from './tools/file.js'
+import { prepareTools } from './tools/index.js'
 
 // 화면에는 값만 보낸다. Promise나 AbortController는 IPC로 복제할 수 없다.
+// 파일 글은 화면으로도 보내지 않는다.
+const publicFile = ({ file, reading, error }) => ({
+  reading: reading?.name,
+  error,
+  file: file && { name: file.name, section: file.section + 1, sections: file.sections.length, replaced: file.replaced },
+})
+
 const publicJob = ({ key, status, received, total, eta, error, shortfall }) => ({ key, status, received, total, eta, error, shortfall })
 
 export class Controller {
-  constructor({ dataDir, memoryGB, llama, downloadFetch = fetch, emitState, emitChat }) {
+  constructor({ dataDir, memoryGB, llama, downloadFetch = fetch, emitState, emitChat, extract = extractFile }) {
     this.dataDir = dataDir
     this.memoryGB = memoryGB
     this.llama = llama
@@ -35,6 +46,9 @@ export class Controller {
     this.speeds = []
     this.lastError = null
     this.local = {}
+    this.extract = extract
+    // 대화별 첨부. 새 대화는 ''. 파일 글은 여기(메모리)에만 있다.
+    this.files = new Map()
     llama.onExit = (reason) => {
       this.lastError = `llama-server 종료 (${reason})`
       this.setEngine({ status: 'error', key: this.engine.key, crashed: true })
@@ -89,6 +103,9 @@ export class Controller {
       engine: this.engine,
       useGpu: this.settings.useGpu,
       selected: this.settings.selected,
+      files: Object.fromEntries([...this.files].map(([id, f]) => [id, publicFile(f)])),
+      // 파일을 썼지만 지금은 글이 없는 대화(앱을 다시 켠 뒤).
+      needsFile: this.history.conversations.filter((c) => c.file && !this.files.has(c.id)).map((c) => c.id),
     }
   }
   push() {
@@ -213,6 +230,7 @@ export class Controller {
       if (this.opening?.ticket !== ticket) return
       this.server = server
       this.setEngine({ status: 'ready', key, device: server.device.label, gpu: server.device.gpu, fellBack, loadMs: server.loadMs })
+      await this.resection()
     } catch (error) {
       if (this.opening?.ticket !== ticket) return
       this.lastError = error.message
@@ -301,53 +319,163 @@ export class Controller {
     }
   }
 
-  /** 질문을 받아 답을 시작한다. conversationId가 없으면 새 대화다. */
-  send(conversationId, text) {
+  /** 토큰 수는 모델마다 다르다. 연 모델이 없으면 글자 수로 어림하고, 열리면 다시 나눈다. */
+  async sectionsOf(text) {
+    const ready = this.engine.status === 'ready'
+    const count = ready ? (part) => countText(this.server, part) : (part) => part.length
+    return { sections: await splitSections(text, count), model: ready ? this.engine.key : null }
+  }
+
+  async resection() {
+    for (const { file } of this.files.values()) {
+      if (!file || file.model === this.engine.key) continue
+      Object.assign(file, await this.sectionsOf(file.text))
+      file.section = Math.min(file.section, file.sections.length - 1)
+    }
+    this.push()
+  }
+
+  /** 대화에 파일 하나를 붙인다. 읽지 못하면 앞서 붙인 파일은 그대로 둔다. */
+  async attach(conversationId, filePath) {
+    const id = this.history.find(conversationId)?.id ?? ''
+    const entry = this.files.get(id) ?? {}
+    this.files.set(id, entry)
+    entry.reading?.abort.abort()
+    const reading = { name: path.basename(filePath), abort: new AbortController() }
+    entry.reading = reading
+    delete entry.error
+    this.push()
+    let result = await this.extract(filePath, reading.abort.signal)
+    let split
+    if (!result.error) split = await this.sectionsOf(result.text)
+    // 그사이 취소했거나 다른 파일을 골랐다.
+    if (entry.reading !== reading || reading.abort.signal.aborted) return
+    delete entry.reading
+    if (result.error) entry.error = result.error
+    else entry.file = { name: reading.name, text: result.text, ...split, section: 0, replaced: Boolean(entry.file) }
+    this.push()
+  }
+
+  cancelAttach(conversationId) {
+    const entry = this.files.get(conversationId ?? '')
+    if (!entry) return
+    entry.reading?.abort.abort()
+    delete entry.reading
+    delete entry.error
+    if (!entry.file) this.files.delete(conversationId ?? '')
+    this.push()
+  }
+
+  /** [빼기]. 다시 켠 뒤의 "다시 붙여 주세요"도 함께 지운다. */
+  async detach(conversationId) {
+    this.files.get(conversationId ?? '')?.reading?.abort.abort()
+    this.files.delete(conversationId ?? '')
+    const conversation = this.history.find(conversationId)
+    if (conversation?.file) {
+      delete conversation.file
+      await this.history.save()
+    }
+    this.push()
+  }
+
+  setSection(conversationId, section) {
+    const file = this.files.get(conversationId ?? '')?.file
+    if (!file || !Number.isInteger(section) || section < 1 || section > file.sections.length) return
+    file.section = section - 1
+    this.push()
+  }
+
+  /** 자료를 모으고 예산에 맞춘다. 질문 하나가 예산을 넘으면 null. */
+  async prepare(conversationId, messages, question) {
+    const { blocks, record } = await prepareTools({ file: this.files.get(conversationId)?.file })
+    const system = [SYSTEM_PROMPT, ...blocks].join('\n\n')
+    const fitted = await fitHistory(this.server, system, [...contextFor(messages), { role: 'user', content: question }])
+    return fitted && { ...fitted, system, record }
+  }
+
+  /**
+   * 질문을 받아 답을 시작한다. conversationId가 없으면 새 대화다.
+   * @returns {Promise<boolean|'long'>} 'long'은 질문이 문맥에 들어가지 않는 것
+   */
+  async send(conversationId, text) {
     const question = String(text ?? '').trim()
-    if (!question || this.engine.status !== 'ready' || this.chat) return false
-    const conversation = this.history.find(conversationId) ?? this.history.create(question)
-    this.startAnswer(conversation, question)
-    return true
+    if (!question) return false
+    return this.ask(async () => {
+      const found = this.history.find(conversationId)
+      const id = found?.id ?? ''
+      if (this.files.get(id)?.reading) return false
+      const prepared = await this.prepare(id, found?.messages ?? [], question)
+      if (!prepared) return 'long'
+      const conversation = found ?? this.history.create(question)
+      const attached = this.files.get(id)
+      if (!found && attached) {
+        this.files.delete('')
+        this.files.set(conversation.id, attached)
+      }
+      this.startAnswer(conversation, question, prepared)
+      return true
+    })
   }
 
   /** 끝까지 받지 못한 마지막 답을 지우고 같은 질문을 다시 보낸다. */
-  retry(conversationId) {
-    const conversation = this.history.find(conversationId)
-    const [question, answer] = conversation?.messages.slice(-2) ?? []
-    if (answer?.status !== 'error' || this.engine.status !== 'ready' || this.chat) return false
-    conversation.messages.splice(-2)
-    this.startAnswer(conversation, question.content)
-    return true
+  async retry(conversationId) {
+    return this.ask(async () => {
+      const conversation = this.history.find(conversationId)
+      const [question, answer] = conversation?.messages.slice(-2) ?? []
+      if (answer?.status !== 'error') return false
+      // 파일을 쓴 대화를 다시 켰으면 파일을 다시 붙이기 전에는 다시 묻지 않는다.
+      if (answer.record?.file && conversation.file && !this.files.get(conversation.id)?.file) return false
+      const prepared = await this.prepare(conversation.id, conversation.messages.slice(0, -2), question.content)
+      if (!prepared) return 'long'
+      conversation.messages.splice(-2)
+      this.startAnswer(conversation, question.content, prepared)
+      return true
+    })
   }
 
-  startAnswer(conversation, question) {
-    this.answering = Promise.allSettled([this.answering, this.answer(conversation, question)])
+  /** 답을 준비하는 동안 두 번째 질문을 받지 않는다. 그사이 모델이 바뀌면 보내지 않는다. */
+  async ask(run) {
+    if (this.engine.status !== 'ready' || this.chat || this.preparing) return false
+    this.preparing = true
+    try {
+      return await run()
+    } finally {
+      this.preparing = false
+    }
   }
 
-  async answer(conversation, question) {
+  startAnswer(conversation, question, prepared) {
+    this.answering = Promise.allSettled([this.answering, this.answer(conversation, question, prepared)])
+  }
+
+  async answer(conversation, question, { system, history, truncated, record }) {
     const abort = new AbortController()
     this.chat = abort
     const model = this.find(this.engine.key)
-    const answer = { id: randomUUID(), role: 'assistant', content: '', status: 'writing', model: model.key, modelName: model.name }
+    const answer = { id: randomUUID(), role: 'assistant', content: '', status: 'writing', model: model.key, modelName: model.name, record }
+    if (record?.file) conversation.file = record.file
     conversation.messages.push({ id: randomUUID(), role: 'user', content: question }, answer)
     const event = { conversationId: conversation.id, id: answer.id }
     this.emitChat({ type: 'start', conversation })
-    const messages = contextFor(conversation.messages.slice(0, -1))
+    this.push()
     try {
       await this.history.save()
       const result = await streamChat({
         port: this.server.port,
         apiKey: this.server.apiKey,
-        messages,
+        messages: history,
+        system,
+        maxTokens: record ? ANSWER_TOKENS : undefined,
         signal: abort.signal,
         onDelta: (text) => {
           answer.content += text
           this.emitChat({ ...event, type: 'delta', text })
         },
       })
-      const patch = { status: result.stopped ? 'stopped' : 'done', firstMs: result.firstMs, tps: result.tps, truncated: result.truncated }
+      const patch = { status: result.stopped ? 'stopped' : 'done', firstMs: result.firstMs, tps: result.tps, truncated: truncated || result.truncated }
       Object.assign(answer, patch)
-      if (!result.stopped) this.speeds = [...this.speeds, `${model.name}: ${speedLine(result.firstMs, result.tps)}`].slice(-5)
+      // 자료를 넣은 답은 입력이 길어 모델 속도 비교에서 뺀다.
+      if (!result.stopped && !record) this.speeds = [...this.speeds, `${model.name}: ${speedLine(result.firstMs, result.tps)}`].slice(-5)
       this.emitChat({ ...event, type: 'done', patch })
     } catch (error) {
       this.lastError = `생성 실패: ${error.message}`

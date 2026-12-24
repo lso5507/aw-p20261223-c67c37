@@ -1,0 +1,77 @@
+{
+  "consoleErrors": [],
+  "runs": [
+    {
+      "screen": "file-attached",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "file-attached",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "file-attached",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "file-answer",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "file-answer",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "file-answer",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "file-sections",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "file-sections",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "file-sections",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "file-too-long",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "file-too-long",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "file-too-long",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "file-error",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "file-error",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "file-error",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "file-restarted",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "file-restarted",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "file-restarted",
+      "viewport": "720x560"
+    }
+  ]
+}

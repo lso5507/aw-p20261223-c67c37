@@ -79,11 +79,16 @@ jobs:
           if ($LASTEXITCODE) { throw '한글 답 검사 실패' }
           $env:MALDONGMU_SMOKE = "$env:RUNNER_TEMP\smoke.json"
           $env:MALDONGMU_DATA = "$base\앱 데이터"
+          # 패키지한 앱의 추출 프로세스가 한글 이름 문서를 읽는지 함께 본다.
+          $env:MALDONGMU_SMOKE_FILES = "$base\첨부 문서"
+          Copy-Item test\fixtures $env:MALDONGMU_SMOKE_FILES -Recurse
           $app = Start-Process "$dir\Maldongmu.exe" -PassThru
           if (-not $app.WaitForExit(90000)) { $app.Kill(); throw '설치한 앱이 화면을 띄우지 못했습니다.' }
           $result = Get-Content $env:MALDONGMU_SMOKE -Raw -Encoding utf8 | ConvertFrom-Json
           $result | Format-List
           if ($result.heading -ne '모델 고르기' -or -not $result.llama) { throw '설치한 앱 확인 실패' }
+          node scripts/check-extraction.mjs $env:MALDONGMU_SMOKE
+          if ($LASTEXITCODE) { throw '설치한 앱의 파일 추출 확인 실패' }
       - name: 한글 파일명 확인 (참고용, 실패해도 배포는 진행)
         shell: pwsh
         continue-on-error: true
@@ -144,9 +149,11 @@ jobs:
         timeout-minutes: 3
         run: |
           base="$RUNNER_TEMP/한글 폴더"
-          MALDONGMU_SMOKE="$RUNNER_TEMP/smoke.json" MALDONGMU_DATA="$base/앱 데이터" "$base/Maldongmu.app/Contents/MacOS/Maldongmu"
+          ditto test/fixtures "$base/첨부 문서"
+          MALDONGMU_SMOKE="$RUNNER_TEMP/smoke.json" MALDONGMU_DATA="$base/앱 데이터" MALDONGMU_SMOKE_FILES="$base/첨부 문서" "$base/Maldongmu.app/Contents/MacOS/Maldongmu"
           cat "$RUNNER_TEMP/smoke.json"
           node -e 'const r = require(process.argv[1]); if (r.heading !== "모델 고르기" || !r.llama) process.exit(1)' "$RUNNER_TEMP/smoke.json"
+          node scripts/check-extraction.mjs "$RUNNER_TEMP/smoke.json"
       - name: Release에 올리기
         env:
           GH_TOKEN: ${{ github.token }}

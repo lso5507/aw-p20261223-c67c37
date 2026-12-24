@@ -9,12 +9,12 @@ export class ContextFullError extends Error {}
  * 답을 스트리밍으로 받는다.
  * @returns {Promise<{text:string, firstMs:number|null, tps:number|null, stopped:boolean, truncated:boolean}>}
  */
-export async function streamChat({ port, apiKey, messages, signal, onDelta, fetchImpl = fetch }) {
+export async function streamChat({ port, apiKey, messages, system = SYSTEM_PROMPT, maxTokens = 2048, signal, onDelta, fetchImpl = fetch }) {
   let history = messages
   let truncated = false
   for (;;) {
     try {
-      const result = await once({ port, apiKey, messages: history, signal, onDelta, fetchImpl })
+      const result = await once({ port, apiKey, messages: history, system, maxTokens, signal, onDelta, fetchImpl })
       return { ...result, truncated }
     } catch (error) {
       // 대화가 모델의 문맥보다 길면 가장 오래된 주고받기부터 빼고 다시 보낸다.
@@ -26,7 +26,7 @@ export async function streamChat({ port, apiKey, messages, signal, onDelta, fetc
   }
 }
 
-async function once({ port, apiKey, messages, signal, onDelta, fetchImpl }) {
+async function once({ port, apiKey, messages, system, maxTokens, signal, onDelta, fetchImpl }) {
   const started = performance.now()
   let text = ''
   let firstMs = null
@@ -37,11 +37,11 @@ async function once({ port, apiKey, messages, signal, onDelta, fetchImpl }) {
       signal,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
-        messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages],
+        messages: [{ role: 'system', content: system }, ...messages],
         stream: true,
         temperature: 0.7,
         top_p: 0.9,
-        max_tokens: 2048,
+        max_tokens: maxTokens,
         chat_template_kwargs: { enable_thinking: false },
       }),
     })

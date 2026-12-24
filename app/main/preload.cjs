@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer } = require('electron')
+const { contextBridge, ipcRenderer, webUtils } = require('electron')
 
 const call = (channel) => (...args) => ipcRenderer.invoke(channel, ...args)
 const listen = (channel) => (callback) => {
@@ -27,6 +27,15 @@ contextBridge.exposeInMainWorld('app', {
   stop: call('stop'),
   copyDiagnostics: call('diagnostics'),
   openDataFolder: call('open-data'),
+  pickFile: call('pick-file'),
+  // 끌어다 놓은 파일의 경로는 화면 코드에 주지 않고 바로 메인에 넘긴다.
+  attachDropped: (conversationId, file) => {
+    const filePath = webUtils.getPathForFile(file)
+    if (filePath) return ipcRenderer.invoke('attach-path', conversationId, filePath)
+  },
+  cancelAttach: call('cancel-attach'),
+  detach: call('detach'),
+  setSection: call('section'),
   onState: listen('state'),
   onChat: listen('chat'),
 })

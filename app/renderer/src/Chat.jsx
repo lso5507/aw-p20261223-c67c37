@@ -16,11 +16,15 @@ export default function Chat({ state, conversations, activeId, draft, onDraft, o
   const writing = messages.some((m) => m.status === 'writing')
   const ready = engine.status === 'ready'
   const seconds = useElapsed(engine)
+  const [tooLong, setTooLong] = useState(false)
+  const conversation = conversations.find((c) => c.id === activeId)
+  const file = state.files?.[activeId ?? '']
 
   const toBottom = () => {
     if (follow.current && scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight
   }
   useEffect(() => input.current?.focus(), [])
+  useEffect(() => setTooLong(false), [activeId, file?.file?.name, file?.file?.section])
   useLayoutEffect(toBottom, [messages])
   // 창 크기가 바뀌거나 알림 줄이 생겨 대화 영역이 달라져도 맨 아래를 따라간다.
   const hasMessages = messages.length > 0
@@ -33,10 +37,14 @@ export default function Chat({ state, conversations, activeId, draft, onDraft, o
 
   const submit = async () => {
     const text = draft.trim()
-    if (!text || !ready || writing) return
+    if (!text || !ready || writing || file?.reading) return
     follow.current = true
+    setTooLong(false)
     onDraft('')
-    if (!(await window.app.send(activeId, text))) onDraft(text)
+    const sent = await window.app.send(activeId, text)
+    if (sent === true) return
+    onDraft(text)
+    setTooLong(sent === 'long')
   }
 
   // 다른 대화로 가면 쓰던 답은 거기까지만 남긴다.
@@ -66,6 +74,7 @@ export default function Chat({ state, conversations, activeId, draft, onDraft, o
           <button className={secondaryButton} type="button" onClick={onDiagnostics}>진단 정보 복사</button>
         </div>
       )}
+      {tooLong && <p role="alert" className="font-body-sm text-body-sm text-tertiary">질문이 너무 깁니다. 줄여서 다시 보내 주세요.</p>}
       {engine.fellBack && ready && <p className="font-body-sm text-body-sm text-on-surface-variant">GPU로 열지 못해 CPU로 열었습니다.</p>}
     </>
   )
@@ -75,13 +84,23 @@ export default function Chat({ state, conversations, activeId, draft, onDraft, o
   return (
     <>
       <ChatView
-        {...{ messages, draft, engine, seconds, ready, writing, notice, conversations, activeId, onDraft, onResults }}
+        {...{ messages, draft, engine, seconds, ready, writing, notice, conversations, activeId, onResults, file }}
+        onDraft={(value) => {
+          setTooLong(false)
+          onDraft(value)
+        }}
+        needsFile={state.needsFile?.includes(conversation?.id)}
+        onPickFile={() => window.app.pickFile(activeId)}
+        onDropFile={(dropped) => window.app.attachDropped(activeId, dropped)}
+        onCancelFile={() => window.app.cancelAttach(activeId)}
+        onRemoveFile={() => window.app.detach(activeId)}
+        onSection={(section) => window.app.setSection(activeId, section)}
         modelName={model?.name ?? '모델 없음'}
         onSend={submit}
         onStop={() => window.app.stop()}
-        onRetry={() => {
+        onRetry={async () => {
           follow.current = true
-          window.app.retry(activeId)
+          setTooLong((await window.app.retry(activeId)) === 'long')
         }}
         onGrade={(id, grade) => onGraded(activeId, id, grade)}
         onSelect={show}

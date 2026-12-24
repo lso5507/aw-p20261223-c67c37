@@ -5,6 +5,7 @@ import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { speedLine, tpsLabel } from '../../../shared/format.js'
 import { isSendKey } from '../../../shared/ime.js'
+import FileRow from './FileRow.jsx'
 import { AddIcon, ResultsIcon, SettingsIcon } from './icons.jsx'
 import { secondaryButton } from './ui.js'
 
@@ -27,9 +28,11 @@ const sideHead = 'text-body-sm font-body-sm text-on-surface-variant font-medium'
 const statCard = 'bg-surface-container-lowest border border-outline-variant rounded-lg flex flex-col gap-1'
 
 export default function ChatView(props) {
-  const { messages, draft, onDraft, onSend, onStop, onNewChat, onModels, onResults, onInfo, ready, writing, notice, scrollRef, onScroll, inputRef, grades, speed, showChips } = props
+  const { messages, draft, onDraft, onSend, onStop, onNewChat, onModels, onResults, onInfo, ready, writing, notice, file, onPickFile, onDropFile, scrollRef, onScroll, inputRef, grades, speed, showChips } = props
   const empty = !messages.length
   const [listOpen, setListOpen] = useState(false)
+  const [dragging, setDragging] = useState(false)
+  const reading = Boolean(file?.reading)
 
   const addExample = (text) => {
     onDraft(draft.trim() ? `${draft.trimEnd()} ${text}` : text)
@@ -37,7 +40,26 @@ export default function ChatView(props) {
   }
 
   return (
-    <div className="bg-surface text-on-surface h-screen w-screen overflow-hidden flex flex-col lg:flex-row">
+    <div
+      className="bg-surface text-on-surface h-screen w-screen overflow-hidden flex flex-col lg:flex-row"
+      onDragOver={(e) => {
+        // 파일을 놓아도 창이 그 파일로 넘어가지 않게 한다.
+        if (!onDropFile || !e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        setDragging(true)
+      }}
+      onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget) && setDragging(false)}
+      onDrop={(e) => {
+        e.preventDefault()
+        setDragging(false)
+        if (e.dataTransfer.files[0]) onDropFile?.(e.dataTransfer.files[0])
+      }}
+    >
+      {dragging && (
+        <div className="pointer-events-none fixed inset-3 z-40 grid place-items-center rounded-xl border-2 border-dashed border-primary-container bg-surface-container-lowest/90 text-body-md font-body-md text-primary">
+          여기에 놓으면 이 대화에 붙입니다
+        </div>
+      )}
       <LeftSidebar {...props} />
       <header className="lg:hidden shrink-0 flex items-center gap-2 px-4 py-2 bg-surface-container-low border-b border-outline-variant">
         <div className="mr-auto min-w-0">
@@ -101,6 +123,7 @@ export default function ChatView(props) {
 
           <div className="pt-4 border-t border-outline-variant/60 flex flex-col gap-2 shrink-0">
             {notice}
+            <FileRow {...props} />
             <div className="flex items-end gap-3">
               <textarea
                 ref={inputRef}
@@ -123,12 +146,15 @@ export default function ChatView(props) {
                   답 멈추기
                 </button>
               ) : (
-                <button className="h-[46px] px-5 rounded-lg bg-primary-container text-on-primary text-body-md font-body-md hover:bg-primary transition-colors duration-150 shrink-0" type="button" onClick={onSend} disabled={!ready}>
+                <button className="h-[46px] px-5 rounded-lg bg-primary-container text-on-primary text-body-md font-body-md hover:bg-primary transition-colors duration-150 shrink-0" type="button" onClick={onSend} disabled={!ready || reading}>
                   보내기
                 </button>
               )}
             </div>
-            <p className="text-body-sm font-body-sm text-on-surface-variant">AI가 만든 답이라 틀릴 수 있습니다.</p>
+            <div className="flex items-center gap-3">
+              {onPickFile && <button className={`${secondaryButton} shrink-0`} type="button" onClick={onPickFile}>파일 붙이기</button>}
+              <p className="text-body-sm font-body-sm text-on-surface-variant">AI가 만든 답이라 틀릴 수 있습니다.</p>
+            </div>
           </div>
         </div>
       </main>
@@ -256,6 +282,11 @@ function Answer({ message: m, last, onGrade, onRetry, ready }) {
   return (
     <article className="flex flex-col gap-2.5">
       <div className="md anywhere border-l-2 border-primary-container pl-4 text-body-md font-body-md text-on-surface">
+        {m.record?.file && (
+          <p className="text-body-sm font-body-sm text-on-surface-variant">
+            {m.record.file.name} {m.record.file.section}/{m.record.file.sections} 구간을 읽고 답함
+          </p>
+        )}
         {m.content ? (
           <Markdown remarkPlugins={[remarkGfm]} components={components}>{m.content}</Markdown>
         ) : (

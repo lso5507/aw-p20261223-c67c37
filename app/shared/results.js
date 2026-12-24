@@ -10,7 +10,8 @@ export function modelStats(conversations, key) {
     asked: mine.length,
     good: mine.filter((m) => m.grade === 'good').length,
     bad: mine.filter((m) => m.grade === 'bad').length,
-    ...averageSpeed(mine),
+    // 파일 등 자료를 넣은 답은 입력이 길어 속도 평균에서 뺀다.
+    ...averageSpeed(mine.filter((m) => !m.record)),
   }
 }
 
@@ -52,6 +53,7 @@ export function exportText(conversations, models = [], now = new Date()) {
       const meta = [m.modelName]
       if (answered(m)) meta.push(speedLine(m.firstMs, m.tps))
       if (m.status === 'stopped') meta.push('멈춤')
+      if (m.record?.file) meta.push(`파일 ${m.record.file.name} ${m.record.file.section}/${m.record.file.sections} 구간`)
       if (m.status === 'error') meta.push('답을 끝까지 받지 못함')
       meta.push(`채점: ${GRADE[m.grade] ?? '-'}`)
       lines.push(`### 답 (${meta.join(', ')})`, '', m.content || '-', '')

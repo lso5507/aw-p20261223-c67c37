@@ -1,6 +1,6 @@
-import { app, BrowserWindow, clipboard, dialog, ipcMain, net, session, shell } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, net, session, shell, utilityProcess } from 'electron'
 import { existsSync } from 'node:fs'
-import { writeFile } from 'node:fs/promises'
+import { readdir, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -9,6 +9,8 @@ import { Controller } from './controller.js'
 import { buildDiagnostics, filterLog } from './diag.js'
 import { LlamaServer } from './llama.js'
 import { LLAMA_TAG } from './llama-version.js'
+import { EXTENSIONS } from './tools/extract.js'
+import { processExtractor } from './tools/file.js'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const exe = process.platform === 'win32' ? 'llama-server.exe' : 'llama-server'
@@ -46,6 +48,34 @@ function createWindow() {
   window.webContents.on('will-navigate', (event) => event.preventDefault())
   window.loadFile(path.join(root, 'dist', 'renderer', 'index.html'))
   window.on('closed', () => (window = null))
+}
+
+const extract = processExtractor(() =>
+  utilityProcess.fork(path.join(root, 'main', 'tools', 'extract-worker.js'), [], {
+    env: { ...process.env, KORDOC_OFFLINE: '1', KORDOC_NO_HANCOM: '1' },
+    serviceName: 'maldongmu-file',
+    stdio: 'ignore',
+  }),
+)
+
+async function pickFile(conversationId) {
+  const { canceled, filePaths } = await dialog.showOpenDialog(window, {
+    title: '파일 붙이기',
+    properties: ['openFile'],
+    filters: [{ name: '문서와 글 파일', extensions: EXTENSIONS }],
+  })
+  if (!canceled && filePaths[0]) await controller.attach(conversationId, filePaths[0])
+}
+
+/** CI용: 패키지한 앱에서 폴더의 파일을 실제 추출 프로세스로 읽고, 빼기로 한 OCR 패키지가 남았는지 본다. */
+async function smokeFiles(dir) {
+  const files = {}
+  for (const name of await readdir(dir)) {
+    const result = await extract(path.join(dir, name))
+    files[name] = result.error ?? result.text.slice(0, 200)
+  }
+  const excluded = ['onnxruntime-node', 'onnxruntime-common', 'sharp', '@img', 'zxing-wasm', '@hyzyla', '@huggingface']
+  return { files, excludedPresent: excluded.filter((name) => existsSync(path.join(root, 'node_modules', name))) }
 }
 
 async function diagnostics() {
@@ -103,7 +133,8 @@ function smoke() {
   window.webContents.once('did-finish-load', async () => {
     await new Promise((resolve) => setTimeout(resolve, 1500))
     const heading = await window.webContents.executeJavaScript("document.querySelector('h1')?.textContent ?? ''")
-    await writeFile(smokeFile, JSON.stringify({ heading, llama: existsSync(llamaPath), devices: await llama.listDevices() }))
+    const extraction = process.env.MALDONGMU_SMOKE_FILES && (await smokeFiles(process.env.MALDONGMU_SMOKE_FILES))
+    await writeFile(smokeFile, JSON.stringify({ heading, llama: existsSync(llamaPath), devices: await llama.listDevices(), ...extraction }))
     app.quit()
   })
 }
@@ -121,6 +152,7 @@ if (!app.requestSingleInstanceLock()) {
       dataDir: app.getPath('userData'),
       memoryGB: toGB(os.totalmem()),
       llama,
+      extract,
       // 시스템 프록시를 따르도록 Electron의 net을 쓴다. 외부 접속은 모델 내려받기뿐이다.
       downloadFetch: (url, init) => net.fetch(url, init),
       emitState: (state) => window?.webContents.send('state', state),
@@ -145,6 +177,11 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.handle('save-results', saveResults)
     ipcMain.handle('stop', () => controller.stopChat())
     ipcMain.handle('diagnostics', diagnostics)
+    ipcMain.handle('pick-file', (_e, conversationId) => pickFile(conversationId))
+    ipcMain.handle('attach-path', (_e, conversationId, filePath) => controller.attach(conversationId, String(filePath)))
+    ipcMain.handle('cancel-attach', (_e, conversationId) => controller.cancelAttach(conversationId))
+    ipcMain.handle('detach', (_e, conversationId) => controller.detach(conversationId))
+    ipcMain.handle('section', (_e, conversationId, section) => controller.setSection(conversationId, section))
     ipcMain.handle('open-data', () => shell.openPath(app.getPath('userData')))
     try {
       await ready

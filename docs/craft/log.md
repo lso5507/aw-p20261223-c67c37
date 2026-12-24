@@ -35,3 +35,11 @@
 ## 개선: CI npm test 실패 (2026-12-24, run 51469377212)
 - 원인: 다시 답 받기 검사가 저장 전에 임시 폴더를 삭제(ENOTEMPTY), 뒤의 서버 close가 실행되지 않아 멈춤. 앱도 답 생성 중 종료하면 flush가 마지막 저장을 놓쳐 고침
 - 검증(Linux): npm test 34/34 15회. Windows·Mac CI는 미실행
+
+## v3 구간 A 파일 첨부 읽기 (2026-12-24)
+- 끝: `app/main/tools/`(등록부 index.js, file.js, extract.js, extract-worker.js, budget.js), controller의 attach·detach·setSection(파일 글은 메모리만), 긴 질문(리뷰 6) `send()`가 'long', 패키징 제외, 최소 화면 `views/FileRow.jsx`
+- 검증(Linux): npm test 44/44, 패키지 앱의 utilityProcess에서 fixtures 8개 추출, `scripts/e2e-file.mjs`(E2B) 통과·ux-audit 18화면 0, compare-design 최대 0.048%. 2/2 구간(약 4천 토큰) 첫 글자 약 28초(이 서버)
+- 구간 B: 도구는 `tools/index.js`에 {id, prepare -> {block, record}} 추가. `send()`는 async(true/false/'long'). 검색 자료를 넣으면 `tools/budget.js` 예산과 파일 있을 때 1,500토큰 상한 적용. 새 대화·파일 첨부 때 검색 끔(W1)
+- 구간 C: FileRow·끌어다 놓기·기록 줄은 임시 모양(v4 시안으로 교체, 칩 줄·파일명 가운데 줄임)
+- 남음: Windows·Mac CI(태그 안 만듦, `scripts/check-extraction.mjs` 단계 추가됨), 실제 끌어다 놓기·버튼 파일 창은 PC. 파일 창은 검사에서 가짜로 바꿈
+- 주의: `npm ci` 뒤에는 `npx install-electron`. HWP fixture를 다시 만들 때만 `--no-save @rhwp/core`
