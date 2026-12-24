@@ -3,13 +3,13 @@ import { createHash } from 'node:crypto'
 import { open } from 'node:fs/promises'
 import path from 'node:path'
 import { safeName } from './hf.js'
-import { readJson, writeJson } from './store.js'
+import { isObject, readList, writeJson } from './store.js'
 
 const shortHash = (text) => createHash('sha256').update(text).digest('hex').slice(0, 16)
 const stem = (file) => file.replace(/\.gguf$/i, '')
 
 export class ImportError extends Error {
-  /** @param {'NOT_GGUF'|'SPLIT'|'MISSING'} code */
+  /** @param {'NOT_GGUF'|'SPLIT'|'MISSING'|'OWN'} code */
   constructor(code) {
     super(code)
     this.code = code
@@ -64,6 +64,12 @@ export const fileModel = (file, size, key = `file-${shortHash(file)}`) => ({
   note: file,
 })
 
+const isModel = (m) =>
+  isObject(m) &&
+  typeof m.key === 'string' &&
+  typeof m.name === 'string' &&
+  (m.custom === 'file' ? typeof m.path === 'string' : m.custom === 'hf' && /^hf-[0-9a-f]+$/.test(m.key) && typeof m.file === 'string')
+
 export class Library {
   constructor(file) {
     this.file = file
@@ -71,7 +77,7 @@ export class Library {
   }
 
   async load() {
-    this.models = (await readJson(this.file))?.models ?? []
+    this.models = await readList(this.file, 'models', isModel)
   }
 
   find(key) {

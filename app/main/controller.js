@@ -267,6 +267,13 @@ export class Controller {
     const file = this.listing?.files.find((f) => f.name === name)
     if (!file) return null
     const model = hfModel(this.listing, file)
+    // 받아 둔 파일과 크기는 같고 내용이 바뀐 새 revision이면, 기록을 실제 파일(옛 revision)에 맞춰 둔다.
+    const old = this.library.find(model.key)
+    if (old && old.sha256 !== model.sha256) {
+      await this.scan()
+      if (this.local[old.key].installed && old.size === model.size) return old.key
+      await rm(`${this.modelPath(old)}.part`, { force: true })
+    }
     await this.library.put(model)
     await this.scan()
     this.push()
@@ -277,6 +284,9 @@ export class Controller {
   /** PC의 GGUF를 복사하지 않고 경로만 기록한다. replaceKey는 사라진 파일을 다시 찾을 때 쓴다. */
   async importFile(file, replaceKey) {
     try {
+      // 앱이 받은 모델을 PC 파일로도 등록하면, 그 모델을 지울 때 함께 사라진다.
+      const inside = path.relative(path.join(this.dataDir, 'models'), file)
+      if (inside && !inside.startsWith(`..${path.sep}`) && !path.isAbsolute(inside)) throw new ImportError('OWN')
       const size = await inspectGguf(file)
       const same = this.library.models.find((m) => m.custom === 'file' && m.path === file)
       const model = fileModel(file, size, replaceKey ?? same?.key)

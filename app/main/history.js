@@ -1,8 +1,12 @@
 // 대화와 채점. PC의 history.json 하나에 둔다.
 import { randomUUID } from 'node:crypto'
-import { readJson, writeJson } from './store.js'
+import { isObject, readList, writeJson } from './store.js'
 
 const TITLE_LIMIT = 40
+
+const isMessage = (m) => isObject(m) && typeof m.id === 'string' && typeof m.content === 'string' && ['user', 'assistant'].includes(m.role)
+const isConversation = (c) =>
+  isObject(c) && typeof c.id === 'string' && typeof c.title === 'string' && Array.isArray(c.messages) && c.messages.every(isMessage)
 
 export class History {
   constructor(file) {
@@ -11,7 +15,7 @@ export class History {
   }
 
   async load() {
-    this.conversations = (await readJson(this.file))?.conversations ?? []
+    this.conversations = await readList(this.file, 'conversations', isConversation)
     // 답을 쓰던 중에 앱이 꺼진 것은 끝까지 받지 못한 답이다.
     for (const c of this.conversations) {
       for (const m of c.messages) if (m.status === 'writing') m.status = 'error'

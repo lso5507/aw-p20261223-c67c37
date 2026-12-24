@@ -8,6 +8,20 @@ const run = promisify(execFile)
 const LOG_LIMIT = 600
 const GPU_BUFFER = /^(Vulkan|MTL|Metal)/
 
+// 앱이 강제로 끝나면 종료 코드가 돌지 않으므로 감시 프로세스를 둔다. 앱이 죽으면 파이프가 닫히고 그때 대상을 끝낸다.
+// Windows는 Node(libuv)가 자식 프로세스를 job object에 묶어 함께 끝내므로 따로 두지 않는다.
+const WATCH = 'cat >/dev/null; kill "$0" || exit 0; for i in 1 2 3 4; do sleep 1; kill -0 "$0" || exit 0; done; kill -9 "$0"'
+
+export function watchOrphan(child) {
+  if (process.platform === 'win32' || !child.pid) return
+  const guard = spawn('/bin/sh', ['-c', WATCH, String(child.pid)], { stdio: ['pipe', 'ignore', 'ignore'], detached: true })
+  guard.on('error', () => {})
+  guard.stdin.on('error', () => {})
+  guard.unref()
+  // 대상이 먼저 끝나면 감시를 거둔다. 남겨 두면 다시 쓰인 PID를 끝낼 수 있다.
+  child.once('exit', () => guard.kill('SIGKILL'))
+}
+
 const freePort = () =>
   new Promise((resolve, reject) => {
     const server = createServer()
@@ -71,6 +85,7 @@ export class LlamaServer {
       windowsHide: true,
     })
     this.child = child
+    watchOrphan(child)
     let exited = null
     let ready = false
     const collect = (stream) => {

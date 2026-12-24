@@ -28,3 +28,6 @@
 - 미실행: Windows·Mac CI(새 코드), 요청자 PC(설치·IME·GPU·저장 창)
 - 주의: 검사를 강제로 끊으면 electron·llama 컨테이너가 남는다. `timeout -s KILL` 뒤 `docker ps` 확인. xvfb-run의 종료 코드 1("kill: No such process")은 정리 단계 메시지
 - 캡처 판단: 방향 유지
+
+## 개선: 리뷰 이슈 1~5·8 (2026-12-24)
+- 내용과 재검증은 `docs/07-review.md` "수정·재검증 기록 1회". 남음: 6번, 5번의 알림, Windows·Mac CI와 강제 종료 확인

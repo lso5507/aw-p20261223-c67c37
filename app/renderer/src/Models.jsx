@@ -8,6 +8,7 @@ const IMPORT_ERRORS = {
   NOT_GGUF: 'GGUF 형식의 파일이 아닙니다.',
   SPLIT: '여러 파일로 나뉜 모델은 불러올 수 없습니다.',
   MISSING: '파일을 찾을 수 없습니다.',
+  OWN: '앱이 받아 둔 모델입니다. 내 모델 목록에서 바로 고를 수 있습니다.',
 }
 
 export default function Models({ state, onChat, onDiagnostics }) {

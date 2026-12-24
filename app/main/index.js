@@ -146,7 +146,17 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.handle('stop', () => controller.stopChat())
     ipcMain.handle('diagnostics', diagnostics)
     ipcMain.handle('open-data', () => shell.openPath(app.getPath('userData')))
-    await ready
+    try {
+      await ready
+    } catch (error) {
+      // 읽지 못한 파일을 덮어쓰지 않도록 화면을 열지 않고, 이유를 알린 뒤 끝낸다.
+      dialog.showErrorBox(
+        '말동무를 시작하지 못했습니다',
+        `저장된 파일을 읽지 못했습니다. 아래 파일을 다른 프로그램이 잠그고 있지 않은지, 읽기 권한이 있는지 확인한 뒤 다시 실행해 주세요.\n\n${error.path ?? app.getPath('userData')}\n(${error.code ?? error.message})`,
+      )
+      app.exit(1)
+      return
+    }
     createWindow()
     if (smokeFile) smoke()
   })

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { access, chmod, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
@@ -8,6 +9,7 @@ import { test } from 'node:test'
 import { Controller } from '../main/controller.js'
 import { HfError, listGguf, parseRepo, safeName } from '../main/hf.js'
 import { contextFor } from '../main/history.js'
+import { loadSettings } from '../main/settings.js'
 import { LlamaServer } from '../main/llama.js'
 import { CATALOG } from '../shared/catalog.js'
 import { askedCount, exportText, resultRows } from '../shared/results.js'
@@ -295,4 +297,85 @@ createServer((req, res) => res.writeHead(slow ? 503 : 200).end('{}')).listen(por
     await new Promise((resolve) => setTimeout(resolve, 500))
     assert.equal((await fetch(`http://127.0.0.1:${second.port}/health`)).status, 200)
   }
+})
+
+test('모양이 틀린 저장 파일은 백업하고 시작하며, 앞선 백업을 덮어쓰지 않는다', async (t) => {
+  const dir = await tmp(t)
+  const history = path.join(dir, 'history.json')
+  const good = { id: 'a', title: '남는 대화', createdAt: 1, messages: [] }
+  await writeFile(history, '{"conversations":{}}')
+  await writeFile(path.join(dir, 'library.json'), '{"models":{"a":1}}')
+  await writeFile(path.join(dir, 'settings.json'), '[1]')
+  const s = await setup(t, { dataDir: dir })
+  assert.deepEqual(s.controller.history.conversations, [])
+  assert.deepEqual(s.controller.library.models, [])
+  assert.equal(s.controller.settings.useGpu, true)
+  assert.equal(await readFile(`${history}.bak`, 'utf8'), '{"conversations":{}}')
+
+  await writeFile(history, JSON.stringify({ conversations: [good, null, { id: 'b', title: '깨짐' }] }))
+  const again = await setup(t, { dataDir: dir })
+  assert.deepEqual(again.controller.history.conversations.map((c) => c.id), ['a'])
+  const backups = (await readdir(dir)).filter((n) => n.startsWith('history.json') && n.endsWith('.bak'))
+  assert.equal(backups.length, 2)
+  assert.equal(await readFile(`${history}.bak`, 'utf8'), '{"conversations":{}}')
+  assert.equal((await loadSettings(path.join(dir, '없음.json'))).useGpu, true)
+})
+
+test('읽기 권한이 없는 기록 파일은 시작을 실패시키고 그대로 둔다', { skip: process.platform === 'win32' || process.getuid?.() === 0 }, async (t) => {
+  const dir = await tmp(t)
+  const history = path.join(dir, 'history.json')
+  await writeFile(history, '{"conversations":[]}')
+  await chmod(history, 0)
+  await assert.rejects(setup(t, { dataDir: dir }), (error) => error.code === 'EACCES' && error.path === history)
+  await chmod(history, 0o600)
+  assert.equal(await readFile(history, 'utf8'), '{"conversations":[]}')
+})
+
+test('앱 폴더 안의 받은 모델은 PC 파일로 등록하지 않는다', async (t) => {
+  const s = await setup(t)
+  const file = path.join(s.dataDir, 'models', 'x', 'a.gguf')
+  await mkdir(path.dirname(file), { recursive: true })
+  await writeFile(file, 'GGUF-test')
+  assert.deepEqual(await s.controller.importFile(file), { error: 'OWN' })
+  assert.deepEqual(s.controller.library.models, [])
+})
+
+test('크기가 같은 새 revision을 다시 추가해도 받아 둔 파일의 기록은 바뀌지 않는다', async (t) => {
+  const s = await setup(t)
+  const listing = (revision, sha256) => ({ repo: 'o/r', revision, license: 'mit', files: [{ name: 'a.gguf', size: 9, sha256, url: 'http://x' }] })
+  s.controller.startDownload = async () => {}
+  s.controller.listing = listing('1', 'a'.repeat(64))
+  const key = await s.controller.addFromRepo('a.gguf')
+  const file = s.controller.modelPath(s.controller.find(key))
+  await mkdir(path.dirname(file), { recursive: true })
+  await writeFile(file, 'GGUF-test')
+  s.controller.listing = listing('2', 'b'.repeat(64))
+  assert.equal(await s.controller.addFromRepo('a.gguf'), key)
+  assert.equal(s.controller.find(key).sha256, 'a'.repeat(64))
+  assert.equal(s.controller.find(key).revision, '1')
+})
+
+test('앱이 SIGKILL로 끝나도 서버 프로세스가 남지 않는다', { skip: process.platform === 'win32' }, async (t) => {
+  const code = `
+    import { spawn } from 'node:child_process'
+    import { watchOrphan } from ${JSON.stringify(new URL('../main/llama.js', import.meta.url).href)}
+    const child = spawn('sleep', ['60'], { stdio: 'ignore' })
+    watchOrphan(child)
+    console.log(child.pid)
+    setInterval(() => {}, 1000)`
+  const parent = spawn(process.execPath, ['--input-type=module', '-e', code], { stdio: ['ignore', 'pipe', 'inherit'] })
+  t.after(() => parent.kill('SIGKILL'))
+  const pid = Number(await new Promise((resolve) => parent.stdout.once('data', resolve)))
+  const alive = () => {
+    try {
+      process.kill(pid, 0)
+      return true
+    } catch {
+      return false
+    }
+  }
+  assert.equal(alive(), true)
+  parent.kill('SIGKILL')
+  for (let i = 0; i < 100 && alive(); i++) await new Promise((resolve) => setTimeout(resolve, 50))
+  assert.equal(alive(), false)
 })
