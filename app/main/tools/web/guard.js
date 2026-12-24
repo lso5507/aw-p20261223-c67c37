@@ -13,7 +13,9 @@ export class WebError extends Error {
 export function publicIp(address) {
   try {
     // IPv4를 품은 IPv6는 IPv4로 풀어 본다.
-    return ipaddr.process(address).range() === 'unicast'
+    const ip = ipaddr.process(address)
+    // IPv6는 지금 할당되는 공인 대역(2000::/3)만 받는다. ::127.0.0.1 같은 옛 표기가 unicast로 잡힌다.
+    return ip.range() === 'unicast' && (ip.kind() === 'ipv4' || ip.match(ipaddr.parse('2000::'), 3))
   } catch {
     return false
   }

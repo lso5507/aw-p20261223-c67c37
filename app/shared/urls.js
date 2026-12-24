@@ -16,3 +16,6 @@ export function findUrls(text) {
   }
   return found
 }
+
+/** [읽지 않기]를 누른 때의 주소와 지금 입력의 주소가 같은지 본다. 주소를 바꾸면 다시 읽는다. */
+export const skipsUrls = (skipped, draft) => skipped !== '' && skipped === findUrls(draft).join(' ')

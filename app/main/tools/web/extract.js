@@ -41,7 +41,7 @@ function isolated() {
 export async function extractPage(html, signal) {
   const window = new BrowserWindow({
     show: false,
-    webPreferences: { session: isolated(), sandbox: true, contextIsolation: true, images: false, webSecurity: true },
+    webPreferences: { session: isolated(), sandbox: true, contextIsolation: true, images: false, webSecurity: true, spellcheck: false },
   })
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   let timer

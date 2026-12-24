@@ -2,6 +2,18 @@
   "consoleErrors": [],
   "runs": [
     {
+      "screen": "file-too-long-web",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "file-too-long-web",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "file-too-long-web",
+      "viewport": "720x560"
+    },
+    {
       "screen": "file-attached",
       "viewport": "1279x1023"
     },

@@ -2,6 +2,42 @@
   "consoleErrors": [],
   "runs": [
     {
+      "screen": "models-first",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "models-first",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "models-first",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "models-downloading",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "models-downloading",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "models-downloading",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "models-paused",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "models-paused",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "models-paused",
+      "viewport": "720x560"
+    },
+    {
       "screen": "chat-empty",
       "viewport": "1279x1023"
     },

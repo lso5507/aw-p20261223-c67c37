@@ -1,9 +1,19 @@
 // robots.txt(RFC 9309). 앱 이름 묶음이 있으면 그것을, 없으면 * 묶음을 따른다. 가장 긴 규칙이 이기고 같으면 허용이다.
+// 비교 전에 표기를 맞춘다(RFC 9309 2.2.2). 주소에 그대로 못 쓰는 글자는 UTF-8로 인코딩하고,
+// 인코딩된 것 중 예약되지 않은 글자는 풀고 나머지는 대문자로 쓴다.
+const encode = (char) => [...Buffer.from(char)].map((b) => `%${b.toString(16).padStart(2, '0')}`).join('')
+const normalize = (value) =>
+  value.replace(/[^\x21-\x7e]|["<>`{}|\\^]/gu, encode).replace(/%([0-9a-f]{2})/gi, (_, hex) => {
+    const char = String.fromCharCode(parseInt(hex, 16))
+    return /[A-Za-z0-9._~-]/.test(char) ? char : `%${hex.toUpperCase()}`
+  })
+
 export function robotsAllows(text, path, agent = 'maldongmu') {
+  path = normalize(path)
   const groups = []
   let group = null
   let collecting = false
-  for (const raw of String(text).split(/\r?\n/)) {
+  for (const raw of String(text).split(/\r\n|\r|\n/)) {
     const [, field, value] = /^\s*([A-Za-z-]+)\s*:\s*([^#]*)/.exec(raw) ?? []
     if (!field) continue
     const name = field.toLowerCase()
@@ -13,7 +23,7 @@ export function robotsAllows(text, path, agent = 'maldongmu') {
       collecting = true
     } else if (name === 'allow' || name === 'disallow') {
       collecting = false
-      if (group && value.trim()) group.rules.push({ allow: name === 'allow', pattern: value.trim() })
+      if (group && value.trim()) group.rules.push({ allow: name === 'allow', pattern: normalize(value.trim()) })
     }
   }
   let chosen = groups.filter((g) => g.agents.includes(agent))

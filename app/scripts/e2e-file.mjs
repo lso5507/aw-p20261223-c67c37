@@ -38,6 +38,14 @@ const ask = async (text, n) => {
   return answer
 }
 
+// 질문만으로는 들어가지만 웹 자료를 넣을 자리가 없으면, 주소를 열기 전에 알린다.
+await input.fill(`https://example.com/ ${'아주 긴 질문입니다. '.repeat(1220)}`)
+await input.press('Enter')
+await page.getByText('웹 자료를 함께 넣을 수 없습니다').waitFor({ timeout: 60000 })
+assert.ok((await input.inputValue()).startsWith('https://example.com/'), '입력한 글은 남는다')
+await shoot(app, page, 'file-too-long-web')
+await input.fill('')
+
 // 끌어다 놓기와 같은 길(preload의 webUtils)로 HWP를 붙인다.
 await page.evaluate(() => {
   const picker = Object.assign(document.createElement('input'), { type: 'file', id: 'e2e-drop' })

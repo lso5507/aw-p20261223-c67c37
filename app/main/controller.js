@@ -34,6 +34,9 @@ const publicFile = ({ file, reading, error }) => ({
   file: file && { name: file.name, section: file.section + 1, sections: file.sections.length, replaced: file.replaced },
 })
 
+// 질문을 뺀 자리가 이보다 작으면 웹 자료를 쓸 수 없어 요청을 만들기 전에 알린다.
+const MIN_WEB_ROOM = 600
+
 const publicJob = ({ key, status, received, total, eta, error, shortfall }) => ({ key, status, received, total, eta, error, shortfall })
 
 export class Controller {
@@ -485,15 +488,18 @@ export class Controller {
 
   /**
    * 보내기 전 단계. 질문이 들어가는지 보고, 파일을 쓴 대화의 검색은 검색어를 확인받는다.
-   * @returns 'long' | false(취소) | {web}
+   * refused는 이용자가 웹을 거부한 것([읽지 않기], [검색 없이 답 받기]). 답에 남겨 다시 답 받기에도 지킨다.
+   * @returns 'long' | 'long-web'(웹 자료를 넣을 자리가 없음) | false(취소) | {web, refused}
    */
   async before(conversation, id, messages, question, options) {
     const file = this.files.get(id)?.file
     const base = await this.assemble(messages, question, { file })
     if (!base) return 'long'
     let web = this.planWeb(id, question, options)
+    const refused = options?.web === false
+    if (web && (await this.roomFor(base.system, question)) < MIN_WEB_ROOM) return 'long-web'
     const usesFile = Boolean(file || conversation?.file || conversation?.messages.some((m) => m.record?.file))
-    if (web?.type !== 'search' || !usesFile) return { web }
+    if (web?.type !== 'search' || !usesFile) return { web, refused }
 
     const abort = new AbortController()
     this.chat = abort
@@ -509,13 +515,18 @@ export class Controller {
         this.push()
       })
       if (answer === false || abort.signal.aborted) return false
-      return { web: answer === null ? null : { ...web, query: answer } }
+      return answer === null ? { web: null, refused: true } : { web: { ...web, query: answer } }
     } finally {
       this.confirming = null
       this.preparingStage = null
       if (this.chat === abort) this.chat = null
       this.push()
     }
+  }
+
+  /** 지시문과 질문을 뺀 뒤 웹 자료에 쓸 수 있는 토큰 수 */
+  async roomFor(system, question) {
+    return PROMPT_LIMIT - (await countText(this.server, `${system}\n${question}`)) - 250
   }
 
   questions(messages, question) {
@@ -543,7 +554,7 @@ export class Controller {
       if (this.files.get(id)?.reading) return false
       const messages = found?.messages ?? []
       const plan = await this.before(found, id, messages, question, options)
-      if (plan === 'long' || !plan) return plan
+      if (typeof plan !== 'object') return plan
       const conversation = found ?? this.history.create(question)
       if (!found) {
         const attached = this.files.get('')
@@ -553,7 +564,7 @@ export class Controller {
         }
         if (this.searching.delete('')) this.searching.add(conversation.id)
       }
-      this.startAnswer(conversation, question, plan.web)
+      this.startAnswer(conversation, question, plan)
       return true
     })
   }
@@ -568,10 +579,11 @@ export class Controller {
       const usedFile = answer.record?.file || answer.usedFile
       if (usedFile && conversation.file && !this.files.get(conversation.id)?.file) return false
       const messages = conversation.messages.slice(0, -2)
-      const plan = await this.before(conversation, conversation.id, messages, question.content, options)
-      if (plan === 'long' || !plan) return plan
+      const web = options?.web !== false && !answer.noWeb
+      const plan = await this.before(conversation, conversation.id, messages, question.content, { web })
+      if (typeof plan !== 'object') return plan
       conversation.messages.splice(-2)
-      this.startAnswer(conversation, question.content, plan.web)
+      this.startAnswer(conversation, question.content, plan)
       return true
     })
   }
@@ -587,18 +599,18 @@ export class Controller {
     }
   }
 
-  startAnswer(conversation, question, web) {
-    this.answering = Promise.allSettled([this.answering, this.answer(conversation, question, web)])
+  startAnswer(conversation, question, plan) {
+    this.answering = Promise.allSettled([this.answering, this.answer(conversation, question, plan)])
   }
 
-  async answer(conversation, question, web) {
+  async answer(conversation, question, { web, refused }) {
     const abort = new AbortController()
     this.chat = abort
     const server = this.server
     const model = this.find(this.engine.key)
     const file = this.files.get(conversation.id)?.file
     const messages = [...conversation.messages]
-    const answer = { id: randomUUID(), role: 'assistant', content: '', status: 'writing', model: model.key, modelName: model.name }
+    const answer = { id: randomUUID(), role: 'assistant', content: '', status: 'writing', model: model.key, modelName: model.name, ...(refused && { noWeb: true }) }
     if (file) conversation.file = { name: file.name, section: file.section + 1, sections: file.sections.length }
     conversation.messages.push({ id: randomUUID(), role: 'user', content: question }, answer)
     const event = { conversationId: conversation.id, id: answer.id }
@@ -658,7 +670,7 @@ export class Controller {
   async gather(server, messages, question, { file, web }, onProgress, signal) {
     if (!web) return this.assemble(messages, question, { file })
     const plain = await this.assemble(messages, question, { file })
-    const room = PROMPT_LIMIT - (await countText(server, `${plain.system}\n${question}`)) - 250
+    const room = await this.roomFor(plain.system, question)
     if (web.type === 'search' && !web.query) {
       onProgress({ stage: 'query' })
       web = { ...web, query: await makeQuery(server, this.questions(messages, question), signal) }

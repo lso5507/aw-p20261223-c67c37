@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { modelStats } from '../../shared/results.js'
-import { findUrls } from '../../shared/urls.js'
+import { findUrls, skipsUrls } from '../../shared/urls.js'
 import ChatView from './views/ChatView.jsx'
 import { QueryDialog, SearchDialog } from './views/SearchDialogs.jsx'
 import InfoPanel from './views/InfoPanel.jsx'
@@ -18,18 +18,21 @@ export default function Chat({ state, conversations, activeId, draft, onDraft, o
   const writing = messages.some((m) => m.status === 'writing')
   const ready = engine.status === 'ready'
   const seconds = useElapsed(engine)
+  // 보내지 못한 이유: false | 'long' | 'long-web'
   const [tooLong, setTooLong] = useState(false)
   // 검색 설정 대화상자: null | 'enable' | 'settings'
   const [searchDialog, setSearchDialog] = useState(null)
-  const [skipUrls, setSkipUrls] = useState(false)
+  // [읽지 않기]를 누른 때의 주소. 그 주소에만 적용한다.
+  const [skipped, setSkipped] = useState('')
   // 보냈지만 아직 대화에 들어가지 않은 질문(검색어를 만들거나 확인받는 중)
   const [sending, setSending] = useState(null)
   const { search, preparing, confirm } = state
   const searchOn = search.on.includes(activeId ?? '')
   const urlKey = findUrls(draft).join(' ')
-  // [읽지 않기]는 그 주소에만 적용한다.
+  const skipUrls = skipsUrls(skipped, draft)
+  // 주소를 지웠다가 다시 붙이면 새로 정한다.
   useEffect(() => {
-    if (!urlKey) setSkipUrls(false)
+    if (!urlKey) setSkipped('')
   }, [urlKey])
   const conversation = conversations.find((c) => c.id === activeId)
   const file = state.files?.[activeId ?? '']
@@ -60,7 +63,7 @@ export default function Chat({ state, conversations, activeId, draft, onDraft, o
     setSending(null)
     if (sent === true) return
     onDraft(text)
-    setTooLong(sent === 'long')
+    setTooLong(typeof sent === 'string' && sent)
   }
 
   // 다른 대화로 가면 쓰던 답은 거기까지만 남긴다.
@@ -84,7 +87,8 @@ export default function Chat({ state, conversations, activeId, draft, onDraft, o
 
   const retry = async (options) => {
     follow.current = true
-    setTooLong((await window.app.retry(activeId, options)) === 'long')
+    const sent = await window.app.retry(activeId, options)
+    setTooLong(typeof sent === 'string' && sent)
   }
 
   // 검색·읽기 실패의 버튼. 제공자를 바꿔도 자동으로 다시 보내지 않는다.
@@ -115,7 +119,13 @@ export default function Chat({ state, conversations, activeId, draft, onDraft, o
           <button className={secondaryButton} type="button" onClick={onDiagnostics}>진단 정보 복사</button>
         </div>
       )}
-      {tooLong && <p role="alert" className="font-body-sm text-body-sm text-tertiary">질문이 너무 깁니다. 줄여서 다시 보내 주세요.</p>}
+      {tooLong && (
+        <p role="alert" className="font-body-sm text-body-sm text-tertiary">
+          {tooLong === 'long-web'
+            ? '질문이 길어 웹 자료를 함께 넣을 수 없습니다. 질문을 줄이거나, 웹 검색을 끄고 주소는 읽지 않기를 눌러 보내 주세요.'
+            : '질문이 너무 깁니다. 줄여서 다시 보내 주세요.'}
+        </p>
+      )}
       {engine.fellBack && ready && <p className="font-body-sm text-body-sm text-on-surface-variant">GPU로 열지 못해 CPU로 열었습니다.</p>}
     </>
   )
@@ -144,7 +154,7 @@ export default function Chat({ state, conversations, activeId, draft, onDraft, o
         search={{ on: searchOn, provider: search.provider }}
         onToggleSearch={toggleSearch}
         skipUrls={skipUrls}
-        onSkipUrls={() => setSkipUrls(true)}
+        onSkipUrls={() => setSkipped(urlKey)}
         preparing={here(preparing)}
         pending={pending}
         onProblem={onProblem}

@@ -93,3 +93,10 @@
 | V2 | 충족(서버) | e2e-web(진단에 검색어·주소·파일 글 없음), web.test·tools.test(평균 속도 제외) | 파일 이름이 진단에 없음은 "견적" 낱말로만 확인 |
 | V3 | 부분 | 0.2.0 코드로 만든 history.json이 같게 열림, e2e.mjs(C1~C6, R1~R3, M1, M2) | CI, 요청자 PC의 실제 0.2.0 데이터 |
 | P1 | 충족(서버) | states(127.0.0.1·401·중복 실행·종료), web.test 요청 계수, 모델 조회·받기는 e2e.mjs | 앱 전체의 외부 접속을 패킷으로 감시하지는 않음. 종료 확인 CI |
+
+## v4 리뷰 1회차 수정 (이슈 9~15, 2026-12-24)
+- 9: `session-created`에서 모든 세션의 맞춤법 검사 언어를 비움(macOS 제외). `scripts/check-network.mjs`(Linux 패키지, strace): 고치기 전 원격 connect 8건 → 0건(본문 추출 포함). CI는 `check-extraction.mjs`가 Windows·Mac에서 언어·사전 0을 확인(CI 미실행). 0.2.0 Release에도 같은 설정이 있었음
+- 10: 거부한 선택을 답에 `noWeb`으로 저장, 다시 답 받기에 적용. 11: robots 표기 정규화·CR 줄바꿈. 13: 웹 자료 자리(600토큰) 부족은 요청 전에 `long-web` 안내, 자리가 적어도 결과가 "없음"이 되지 않게. 14: IPv6는 2000::/3만. 15: [읽지 않기]는 누른 때의 주소만
+- 12: `tools/fence.js`(흉내 낸 구분 표시·대화 표식 치환) + 자료 뒤 되풀이 지시. 실제 E2B "지시를 따름"(9회씩): 평문 지시 0, `</파일>` 0, 겹친 표시 0, `<turn|>` 흉내 6, "시스템:" 사칭 7. 뒤 둘은 남는 한계라 install.md에 적음
+- 검증(Linux): npm test 65/65, compare-design 9화면 최대 0.182%·--states 48화면 0, states 21화면 0, e2e-file 0(long-web 화면 추가), e2e-web 27화면 0(직접 1회·주소 1쪽·위키·Exa), e2e(E2E_IMPORT=lfm3) 57화면 지적 1(기존 4초 알림 겹침), check-network·check-extraction 통과. e2e.mjs는 E2E_IMPORT 없이 돌리면 모델 화면에서 멈춤(스크립트 전제, 미수정). xvfb-run은 정리 때 rc=1을 낼 수 있음
+- 미검증: Windows·Mac CI

@@ -24,6 +24,14 @@ const smokeFile = process.env.MALDONGMU_SMOKE
 
 if (process.env.MALDONGMU_DATA) app.setPath('userData', process.env.MALDONGMU_DATA)
 
+// 맞춤법 검사기는 앱을 켜기만 해도 Google에서 사전을 받는다(Windows·Linux). 창의 spellcheck: false로는 막히지 않아
+// 만들어지는 모든 세션의 검사 언어를 비운다. macOS는 OS 검사기를 써서 받는 것이 없다.
+const sessions = []
+app.on('session-created', (created) => {
+  sessions.push(created)
+  if (process.platform !== 'darwin') created.setSpellCheckerLanguages([])
+})
+
 let window = null
 let controller = null
 const llama = new LlamaServer({ binPath: llamaPath })
@@ -139,7 +147,14 @@ function smoke() {
     const extraction = process.env.MALDONGMU_SMOKE_FILES && (await smokeFiles(process.env.MALDONGMU_SMOKE_FILES))
     // 패키지 안에서 본문 추출이 되고, 원격 자원을 부르지 않는지 본다.
     const page = await extractPage(SMOKE_PAGE).catch((error) => ({ error: error.message }))
-    await writeFile(smokeFile, JSON.stringify({ heading, llama: existsSync(llamaPath), devices: await llama.listDevices(), ...extraction, page, pageRequests: blocked.count }))
+    // 사전 받기는 뒤에서 일어나므로 조금 기다린 뒤 본다.
+    await new Promise((resolve) => setTimeout(resolve, 5000))
+    const spellcheck = {
+      sessions: sessions.length,
+      languages: process.platform === 'darwin' ? [] : sessions.flatMap((s) => s.getSpellCheckerLanguages()),
+      dictionaries: await readdir(path.join(app.getPath('userData'), 'Dictionaries')).catch(() => []),
+    }
+    await writeFile(smokeFile, JSON.stringify({ heading, llama: existsSync(llamaPath), devices: await llama.listDevices(), ...extraction, page, pageRequests: blocked.count, spellcheck }))
     app.quit()
   })
 }
