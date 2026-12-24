@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+
+<html lang="ko"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>말동무</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-fixed": "#cce9d8",
+            "primary-fixed": "#a8f2ce",
+            "outline": "#6f7973",
+            "on-error": "#ffffff",
+            "on-tertiary-fixed": "#400200",
+            "tertiary-container": "#ae3221",
+            "on-primary-fixed": "#002115",
+            "tertiary": "#8c190c",
+            "tertiary-fixed-dim": "#ffb4a7",
+            "surface-container": "#ebefed",
+            "primary-container": "#1f6b4f",
+            "surface-variant": "#e0e3e1",
+            "secondary": "#496457",
+            "surface-container-lowest": "#ffffff",
+            "on-error-container": "#93000a",
+            "surface-container-high": "#e6e9e7",
+            "on-primary-container": "#9fe9c5",
+            "on-tertiary-container": "#ffcec6",
+            "on-secondary-fixed": "#052016",
+            "secondary-container": "#c9e7d5",
+            "on-background": "#181c1b",
+            "on-secondary": "#ffffff",
+            "primary-fixed-dim": "#8cd5b3",
+            "outline-variant": "#bfc9c1",
+            "on-secondary-container": "#4e685b",
+            "on-primary": "#ffffff",
+            "tertiary-fixed": "#ffdad4",
+            "surface-bright": "#f7faf8",
+            "on-tertiary-fixed-variant": "#8b190b",
+            "surface-tint": "#1e6b4f",
+            "surface-container-low": "#f1f4f2",
+            "error-container": "#ffdad6",
+            "primary": "#005239",
+            "on-secondary-fixed-variant": "#324c40",
+            "error": "#ba1a1a",
+            "inverse-primary": "#8cd5b3",
+            "inverse-surface": "#2d3130",
+            "background": "#f7faf8",
+            "on-surface": "#181c1b",
+            "surface-container-highest": "#e0e3e1",
+            "secondary-fixed-dim": "#b0cdbd",
+            "surface": "#f7faf8",
+            "on-surface-variant": "#3f4943",
+            "on-primary-fixed-variant": "#005139",
+            "on-tertiary": "#ffffff",
+            "surface-dim": "#d7dbd9",
+            "inverse-on-surface": "#eef1ef"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "gutter": "1rem",
+            "margin": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "body-md": ["Pretendard","Inter","sans-serif"],
+            "body-sm": ["Pretendard","Inter","sans-serif"],
+            "headline-lg": ["Gowun Batang","serif"]
+          },
+          "fontSize": {
+            "body-md": [
+              "16px",
+              {
+                "lineHeight": "26px",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-lg": [
+              "24px",
+              {
+                "lineHeight": "32px",
+                "fontWeight": "400"
+              }
+            ],
+            "body-sm": [
+              "13px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "400"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: Pretendard, Inter, sans-serif;
+      word-break: keep-all;
+    }
+    .font-headline-lg {
+      font-family: "Gowun Batang", "Noto Serif", serif;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 20;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface h-screen w-screen overflow-hidden flex">
+<!-- LEFT SIDEBAR: 280px -->
+<aside class="bg-surface-container-low dark:bg-surface-container-low border-r border-outline-variant dark:border-outline flex flex-col justify-between h-screen w-[280px] p-4 shrink-0">
+<div class="flex flex-col gap-6">
+<!-- Brand Header & Model Status -->
+<div class="px-2 pt-2 flex flex-col gap-1.5">
+<h1 class="text-headline-lg font-headline-lg text-on-surface dark:text-inverse-on-surface">말동무</h1>
+<div class="flex items-center gap-2 text-body-sm font-body-sm text-on-surface-variant">
+<span class="w-2 h-2 rounded-full bg-primary-container inline-block shrink-0"></span>
+<span>Gemma 4 E4B · 준비됨</span>
+</div>
+</div>
+<!-- New Chat CTA -->
+<button class="w-full py-2.5 px-4 rounded-lg bg-primary-container text-on-primary text-body-md font-body-md flex items-center justify-center gap-2 hover:bg-primary transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="add">add</span>
+<span>새 대화</span>
+</button>
+<!-- Conversation List -->
+<nav aria-label="대화 목록" class="flex flex-col gap-1">
+<a class="py-2.5 pr-3 text-body-md font-body-md text-primary dark:text-inverse-primary font-bold border-l-2 border-primary dark:border-inverse-primary pl-3 hover:bg-surface-container dark:hover:bg-inverse-surface transition-colors duration-150 rounded-r-lg truncate" href="#">
+          주말 저녁 메뉴 고민
+        </a>
+<a class="py-2.5 pr-3 text-body-md font-body-md text-on-surface-variant dark:text-surface-variant pl-3 hover:bg-surface-container dark:hover:bg-inverse-surface hover:text-on-surface transition-colors duration-150 rounded-r-lg truncate" href="#">
+          메일 정중하게 고치기
+        </a>
+<a class="py-2.5 pr-3 text-body-md font-body-md text-on-surface-variant dark:text-surface-variant pl-3 hover:bg-surface-container dark:hover:bg-inverse-surface hover:text-on-surface transition-colors duration-150 rounded-r-lg truncate" href="#">
+          맞춤법 물어보기
+        </a>
+</nav>
+</div>
+<!-- Bottom Links -->
+<div class="flex flex-col gap-1 pt-4 border-t border-outline-variant">
+<a class="py-2 px-3 rounded-lg text-body-sm font-body-sm text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-150 flex items-center gap-2.5" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="analytics">analytics</span>
+<span>결과 보기</span>
+</a>
+<a class="py-2 px-3 rounded-lg text-body-sm font-body-sm text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-150 flex items-center gap-2.5" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="settings">settings</span>
+<span>모델·정보</span>
+</a>
+</div>
+</aside>
+<!-- CENTER CONVERSATION: White background, max-w 760px -->
+<main class="flex-1 bg-surface-container-lowest h-screen flex flex-col justify-between overflow-hidden">
+<div class="max-w-[760px] w-full mx-auto h-full flex flex-col justify-between px-8 py-6">
+<!-- Messages Area -->
+<div class="flex flex-col gap-6 overflow-y-auto pr-1"><div class="flex justify-end"><div class="bg-surface-container-low text-on-surface text-body-md font-body-md rounded-xl px-4 py-3 max-w-[80%] border border-outline-variant/50">https://www.example.com/wage-2027 이 글이랑 지금 확정 금액을 비교해 줘</div></div><div class="flex flex-col gap-2.5"><div class="border-l-2 border-primary-container pl-4 flex flex-col"><p class="text-body-md font-body-md text-on-surface">검색이 막혔습니다. 주소를 붙여 넣어 그 페이지를 읽거나, 다른 검색 도구를 골라 주세요.</p><div class="flex flex-wrap gap-2 mt-3"><button class="px-3.5 py-2 rounded-lg bg-primary text-on-primary text-body-sm font-body-sm font-medium hover:bg-primary-container transition-colors duration-150" type="button">주소 붙여 읽기</button><button class="px-3.5 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface text-body-sm font-body-sm hover:bg-surface-container-low transition-colors duration-150" type="button">검색 도구 고르기</button><button class="px-3.5 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface text-body-sm font-body-sm hover:bg-surface-container-low transition-colors duration-150" type="button">검색 없이 답 받기</button></div></div></div></div>
+<!-- Bottom Input Area -->
+<div class="pt-4 border-t border-outline-variant/60 flex flex-col gap-2 shrink-0"><div class="rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 flex items-center justify-between gap-3"><div class="flex items-start gap-2 min-w-0"><span class="material-symbols-outlined text-[18px] text-on-surface-variant shrink-0 mt-0.5" data-icon="description">description</span><div class="text-body-sm font-body-sm text-on-surface-variant"><span class="font-medium text-on-surface mr-1.5">보고서.hwp</span><span>앞부분만 읽었습니다 (1/5 구간). 다른 곳을 물으려면 구간을 바꾸세요.</span></div></div><div class="flex items-center gap-2 shrink-0"><button class="px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container-lowest text-body-sm font-body-sm text-on-surface flex items-center gap-1 hover:bg-surface-container-low transition-colors duration-150" type="button"><span>구간 1/5</span><span class="material-symbols-outlined text-[16px]" data-icon="expand_more">expand_more</span></button><button class="px-2 py-1 text-body-sm font-body-sm text-on-surface-variant hover:text-on-surface transition-colors duration-150" type="button">빼기</button></div></div><div class="rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 flex items-center justify-between gap-2"><div class="flex items-start gap-2 min-w-0"><span class="material-symbols-outlined text-[18px] text-on-surface-variant shrink-0 mt-0.5" data-icon="link">link</span><span class="text-body-sm font-body-sm text-on-surface-variant break-all">이 주소의 페이지를 읽습니다: https://www.example.com/wage-2027 · 그 사이트에 이 PC의 IP가 남습니다.</span></div><button class="px-2 py-1 text-body-sm font-body-sm text-on-surface-variant hover:text-on-surface transition-colors duration-150 shrink-0" type="button">읽지 않기</button></div><div class="flex items-end gap-3"><textarea class="flex-1 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-3 text-body-md font-body-md text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:border-primary-container resize-none" id="chat-input" placeholder="평소 말투로 물어보세요" rows="2">https://www.example.com/wage-2027 이 글도 같이 읽어 줘</textarea><button class="h-[46px] px-5 rounded-lg bg-primary-container text-on-primary text-body-md font-body-md hover:bg-primary transition-colors duration-150 shrink-0" type="button">보내기</button></div><div class="flex items-center gap-2.5 flex-wrap"><button class="px-3 py-1 rounded-lg border border-outline-variant bg-surface-container-lowest text-body-sm font-body-sm text-on-surface flex items-center gap-1.5 hover:bg-surface-container-low transition-colors duration-150" type="button"><span class="material-symbols-outlined text-[16px]" data-icon="attach_file">attach_file</span><span>파일 붙이기</span></button><button class="px-3 py-1 rounded-lg border border-primary-container bg-surface-container-lowest text-body-sm font-body-sm text-primary-container flex items-center gap-1.5 hover:bg-surface-container-low transition-colors duration-150" type="button"><span class="material-symbols-outlined text-[16px]" data-icon="language">language</span><span>웹 검색 켬</span></button><span class="text-body-sm font-body-sm text-on-surface-variant">검색어는 DuckDuckGo로 나가고, 열어 본 사이트에 이 PC의 IP가 남습니다</span></div><p class="text-body-sm font-body-sm text-on-surface-variant">AI가 만든 답이라 틀릴 수 있습니다.</p></div>
+</div>
+</main>
+<!-- RIGHT SIDEBAR: 280px -->
+<aside class="w-[280px] shrink-0 border-l border-outline-variant bg-surface-container-low h-screen p-6 flex flex-col gap-8">
+<!-- Section: 이번 채점 -->
+<section class="flex flex-col gap-3">
+<h2 class="text-body-sm font-body-sm text-on-surface-variant font-medium">이번 채점</h2>
+<div class="grid grid-cols-2 gap-3">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 flex flex-col gap-1">
+<span class="font-headline-lg text-headline-lg text-primary-container">○ 12</span>
+<span class="text-body-sm font-body-sm text-on-surface-variant">괜찮음</span>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 flex flex-col gap-1">
+<span class="font-headline-lg text-headline-lg text-tertiary">/ 3</span>
+<span class="text-body-sm font-body-sm text-on-surface-variant">별로</span>
+</div>
+</div>
+</section>
+<!-- Section: 평균 속도 -->
+<section class="flex flex-col gap-2 pt-6 border-t border-outline-variant">
+<h2 class="text-body-sm font-body-sm text-on-surface-variant font-medium">평균 속도</h2>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-3.5 flex flex-col gap-1">
+<span class="text-body-md font-body-md text-on-surface font-medium">16토큰/초</span>
+<span class="text-body-sm font-body-sm text-on-surface-variant">평균 첫 글자 1.9초</span>
+</div>
+</section>
+<!-- Section: 예시 질문 -->
+<section class="flex flex-col gap-3 pt-6 border-t border-outline-variant">
+<h2 class="text-body-sm font-body-sm text-on-surface-variant font-medium">예시 질문</h2>
+<div class="flex flex-wrap gap-2">
+<button class="example-chip px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-body-sm font-body-sm text-on-surface hover:bg-surface-container hover:border-outline transition-colors duration-150" type="button">일상 대화</button>
+<button class="example-chip px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-body-sm font-body-sm text-on-surface hover:bg-surface-container hover:border-outline transition-colors duration-150" type="button">고민 상담</button>
+<button class="example-chip px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-body-sm font-body-sm text-on-surface hover:bg-surface-container hover:border-outline transition-colors duration-150" type="button">메일 쓰기</button>
+<button class="example-chip px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-body-sm font-body-sm text-on-surface hover:bg-surface-container hover:border-outline transition-colors duration-150" type="button">설명 부탁</button>
+<button class="example-chip px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-body-sm font-body-sm text-on-surface hover:bg-surface-container hover:border-outline transition-colors duration-150" type="button">맞춤법</button>
+<button class="example-chip px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-body-sm font-body-sm text-on-surface hover:bg-surface-container hover:border-outline transition-colors duration-150" type="button">이어 묻기</button>
+</div>
+</section>
+</aside>
+<script>
+    document.querySelectorAll('.example-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById('chat-input');
+        input.value = btn.textContent.trim() + ' ';
+        input.focus();
+      });
+    });
+  </script>
+</body></html>
