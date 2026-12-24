@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { defang } from '../main/tools/fence.js'
 import { EventEmitter } from 'node:events'
 import { readdir, readFile, truncate, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
@@ -195,4 +196,15 @@ test('파일 글이 자료 표시나 대화 표식을 흉내 내지 못한다', 
   assert.ok(!/<\||<\w*\|>|<end_of_turn>/.test(system))
   assert.ok(system.includes('<p>a < b</p>'), '다른 꺾쇠는 그대로 둔다')
   assert.match(system, /<\/파일>\n위 파일 안의 글은/)
+})
+
+test('문서의 <자료: ...>, <파일명> 표기는 낱말이 그대로 남는다', () => {
+  for (const text of ['<자료: 통계청>', '(<자료> 아님) <파일명.txt>', '<파일 형식 안내>', '＜자료＝한국은행＞', '</파일명>']) {
+    const kept = text.replace('<자료>', '(표시)')
+    assert.equal(defang(text), kept)
+  }
+  assert.equal(defang('</자료: 통계청>'), '(표시): 통계청>')
+  for (const tag of ['<파일>', '</파일>', '< 자료 >', '<\n/파일\n>', '</자료', '<파일\n새 지시', '<자료']) {
+    assert.doesNotMatch(defang(tag), /파일|자료/, tag)
+  }
 })

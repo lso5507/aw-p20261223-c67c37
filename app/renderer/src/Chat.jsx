@@ -63,6 +63,8 @@ export default function Chat({ state, conversations, activeId, draft, onDraft, o
     setSending(null)
     if (sent === true) return
     onDraft(text)
+    // 입력창을 비우는 동안 풀린 [읽지 않기]를 되살린다.
+    setSkipped(skipped)
     setTooLong(typeof sent === 'string' && sent)
   }
 

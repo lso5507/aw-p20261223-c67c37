@@ -100,3 +100,4 @@
 - 12: `tools/fence.js`(흉내 낸 구분 표시·대화 표식 치환) + 자료 뒤 되풀이 지시. 실제 E2B "지시를 따름"(9회씩): 평문 지시 0, `</파일>` 0, 겹친 표시 0, `<turn|>` 흉내 6, "시스템:" 사칭 7. 뒤 둘은 남는 한계라 install.md에 적음
 - 검증(Linux): npm test 65/65, compare-design 9화면 최대 0.182%·--states 48화면 0, states 21화면 0, e2e-file 0(long-web 화면 추가), e2e-web 27화면 0(직접 1회·주소 1쪽·위키·Exa), e2e(E2E_IMPORT=lfm3) 57화면 지적 1(기존 4초 알림 겹침), check-network·check-extraction 통과. e2e.mjs는 E2E_IMPORT 없이 돌리면 모델 화면에서 멈춤(스크립트 전제, 미수정). xvfb-run은 정리 때 rc=1을 낼 수 있음
 - 미검증: Windows·Mac CI
+- v4 리뷰 2회차(16·17): 전송 실패 때 [읽지 않기] 복원, `<자료: …>`·`<파일명.txt>` 낱말 보존. npm test 66/66, e2e-file 21화면 지적 0(복원 줄을 뺀 대조군은 실패). e2e-web(외부 요청)은 미실행

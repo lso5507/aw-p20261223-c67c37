@@ -46,6 +46,16 @@ assert.ok((await input.inputValue()).startsWith('https://example.com/'), '입력
 await shoot(app, page, 'file-too-long-web')
 await input.fill('')
 
+// 보내지 못하고 글이 되돌아와도 [읽지 않기]는 풀리지 않는다.
+await input.fill(`https://a.invalid/ ${'아주 긴 질문입니다. '.repeat(1500)}`)
+await button('읽지 않기').click()
+await input.press('Enter')
+await page.getByText('질문이 너무 깁니다').waitFor({ timeout: 60000 })
+assert.ok((await input.inputValue()).startsWith('https://a.invalid/'), '입력한 글은 남는다')
+await page.waitForTimeout(500)
+assert.equal(await button('읽지 않기').count(), 0, '[읽지 않기] 선택이 남는다')
+await input.fill('')
+
 // 끌어다 놓기와 같은 길(preload의 webUtils)로 HWP를 붙인다.
 await page.evaluate(() => {
   const picker = Object.assign(document.createElement('input'), { type: 'file', id: 'e2e-drop' })
