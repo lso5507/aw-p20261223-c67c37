@@ -83,3 +83,9 @@
 - 조사·설계·시안 완료(커밋 e3abfd4, ee88990), 계획 v3 = docs/plan.md 0절. 승인 요청
 - 6단계에서 할 일: app-builder 제작 모드 구간 A(파일)→B(검색)→C(화면, designer 비교)→D(점검) → reviewer → deployer(build-v0.3.0-N Release)
 - 스레드 합의: 추가 답변 없음. Tavily 기본·Exa 선택은 승인 요청에 적은 제안
+
+## 5단계 v3 답글 (2026-12-24, 승인 아님, 원문)
+"검색 툴은 선택할수있게 해주세요 default는 web fetch 기술이면 좋을것같은데요"
+- 해석: 검색 제공자를 이용자가 선택. 기본값은 키 없이 앱이 직접 웹 페이지를 가져오는 방식 → 계획 v4
+- v4 조사(E149~E165)·설계(045e248)·시안 *-v4(da3ff79) 완료, 계획 v4 = docs/plan.md 0절. 승인 요청
+- 6단계: app-builder 구간 A(파일)→B(검색 4종·주소 읽기)→C(화면, designer 비교)→D(점검) → reviewer → deployer(build-v0.3.0-N)
