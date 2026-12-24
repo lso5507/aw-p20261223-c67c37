@@ -107,5 +107,5 @@
 - 현재 단계/상태: 9단계 완료 보고
 - 배포: build-v0.3.0-1 (커밋 d5820b2, 앱 코드 6e989d6) pre-release, Win/Mac CI 통과, 설치 파일 2개
 - 참고: Mac 작업은 첫 시도에서 실행기 미배정으로 취소, 재실행 통과(코드 변경 없음). npm test Mac 66/66, Windows 63 통과·3 건너뜀
-- 공개 저장소의 docs/00-evidence.md, docs/research/search_keyless.json에 제3자(기자 등) 이메일 주소 포함. 삭제 여부는 요청자 판단
+- 공개 저장소의 docs/research/search_keyless.json에 제3자(기자 등) 이메일 주소 포함(deployer는 docs/00-evidence.md도 언급했으나 총괄의 패턴 검색에서는 미검출). 삭제 여부는 요청자 판단
 - 남은 것: 요청자 PC 확인. 종료: 2027-01-07 이후 Release 수동 정리
