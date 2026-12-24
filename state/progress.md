@@ -74,3 +74,12 @@
 - 배포: build-v0.2.0-2 (1d244ac) Release, Win/Mac CI 통과. Actions 누적 약 380분/2000(추정)
 - 상태: 부분 완료. 남은 것: 요청자 PC 확인(I3 설치, C3 IME, C7 GPU, 속도, 한글 품질)
 - 종료: 유지 14일(2027-01-07) 후 Release 수동 정리
+
+## 완료 후 수정 요청 (2026-12-24)
+- 요청 원문(leeseokwoon): "웹검색, 로컬 파일 읽기 등 툴 기능도 추가해주세요"
+- 판단: v2 계획에서 제외한 기능(웹 검색, 파일 대화)이고 데이터 처리·외부 연동이 바뀜 → 계획 v3 작성 후 재승인 필요. 승인 전 코드 변경 없음
+- 순서: 조사(analyst) → 구현 가능성·도구 호출 시험(app-builder 준비) → 시안(designer) → plan.md v3 → 승인 요청
+- 참고: .claude/skills/ 두 파일의 미커밋 변경은 이 작업과 무관(건드리지 않음)
+- 조사·설계·시안 완료(커밋 e3abfd4, ee88990), 계획 v3 = docs/plan.md 0절. 승인 요청
+- 6단계에서 할 일: app-builder 제작 모드 구간 A(파일)→B(검색)→C(화면, designer 비교)→D(점검) → reviewer → deployer(build-v0.3.0-N Release)
+- 스레드 합의: 추가 답변 없음. Tavily 기본·Exa 선택은 승인 요청에 적은 제안
