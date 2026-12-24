@@ -28,12 +28,11 @@ async function fakeModel(t, reply, queryReply) {
     // 토큰 세기는 한 글자를 한 토큰으로 흉내 낸다.
     if (req.url === '/apply-template') return res.end(JSON.stringify({ prompt: request.messages.map((m) => m.content).join('\n') }))
     if (req.url === '/tokenize') return res.end(JSON.stringify({ tokens: Array.from({ length: request.content.length }) }))
-    // 검색어 만들기. queryReply가 문자열이면 도구 호출, 아니면 호출 없음.
-    if (request.tools) {
+    // 검색어 만들기(스트리밍 아님). queryReply가 문자열이 아니면 빈 답.
+    if (!request.stream) {
       queries.push(request)
       const query = queryReply(request.messages)
-      const calls = typeof query === 'string' ? [{ function: { name: 'search', arguments: JSON.stringify({ query }) } }] : undefined
-      return res.end(JSON.stringify({ choices: [{ finish_reason: calls ? 'tool_calls' : 'stop', message: { content: '', tool_calls: calls } }] }))
+      return res.end(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: typeof query === 'string' ? query : '' } }] }))
     }
     const { messages } = request
     systems.push(messages[0].content)

@@ -2,6 +2,66 @@
   "consoleErrors": [],
   "runs": [
     {
+      "screen": "search-settings",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "search-settings",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "search-settings",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "search-settings-exa",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "search-settings-exa",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "search-settings-exa",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "search-direct",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "search-direct",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "search-direct",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "url-line",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "url-line",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "url-line",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "url-answer",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "url-answer",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "url-answer",
+      "viewport": "720x560"
+    },
+    {
       "screen": "url-problem",
       "viewport": "1279x1023"
     },

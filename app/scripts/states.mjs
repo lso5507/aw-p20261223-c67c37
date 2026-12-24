@@ -4,11 +4,12 @@
 // 내려받기 실패는 메인 프로세스의 net.fetch를 바꿔 만든다. 모델 실행과 파일 확인은 실제로 한다.
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
-import { linkSync, mkdirSync, statSync, truncateSync, writeFileSync } from 'node:fs'
+import { linkSync, mkdirSync, readFileSync, statSync, truncateSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { findModel } from '../shared/catalog.js'
 import { driver, electronPath, root } from './app-driver.mjs'
 
+const { version } = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'))
 const data = path.resolve(process.argv[2])
 const shots = path.resolve(process.argv[3])
 const e2b = findModel('gemma4-e2b')
@@ -162,12 +163,12 @@ await input.press('Enter')
 await page.locator('article [data-meta]').nth(1).waitFor({ timeout: 300000 })
 
 await button('모델·정보').click()
-assert.ok(await text('말동무 0.2.0 시험판').isVisible())
+assert.ok(await text(`말동무 ${version} 시험판`).isVisible())
 await shoot(app, page, 'info-panel')
 await button('진단 정보 복사').click()
 await text('복사했습니다').waitFor({ timeout: 30000 })
 const diag = await app.evaluate(({ clipboard }) => clipboard.readText())
-for (const part of [/^앱 0\.2\.0/, /\nOS /, /\n메모리 \d+GB/, /\n모델 Gemma 4 E2B/, /실제 장치 /, /토큰\/초/]) assert.match(diag, part)
+for (const part of [new RegExp(`^앱 ${version.replaceAll('.', '\\.')}`), /\nOS /, /\n메모리 \d+GB/, /\n모델 Gemma 4 E2B/, /실제 장치 /, /토큰\/초/]) assert.match(diag, part)
 for (const secret of ['비밀낱말', '사계절', key]) assert.ok(!diag.includes(secret), '진단 정보에 대화나 키가 없어야 한다')
 console.log('M2: 항목 있음, 대화·키 없음\n' + diag.split('\n').slice(0, 9).join('\n'))
 await button('닫기').click()

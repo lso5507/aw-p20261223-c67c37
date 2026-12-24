@@ -1,7 +1,7 @@
 {
   "name": "maldongmu",
   "productName": "Maldongmu",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "내 PC의 로컬 모델과 한글로 대화해 보는 확인용 앱",
   "author": "maldongmu",
   "private": true,

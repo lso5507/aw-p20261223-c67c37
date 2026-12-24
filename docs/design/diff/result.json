@@ -13,12 +13,12 @@
   "differentPixelPercent": {
     "download": 0.003,
     "add-model": 0.006,
-    "chat-empty": 0.011,
-    "chat-v4": 0.036,
-    "chat-blocked-v4": 0.038,
-    "search-settings-v4": 0.034,
-    "search-settings-exa-v4": 0.034,
-    "query-confirm-v4": 0.192,
+    "chat-empty": 0,
+    "chat-v4": 0.025,
+    "chat-blocked-v4": 0.025,
+    "search-settings-v4": 0.025,
+    "search-settings-exa-v4": 0.025,
+    "query-confirm-v4": 0.182,
     "results": 0
   },
   "limit": 2,

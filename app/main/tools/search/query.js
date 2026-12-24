@@ -1,12 +1,8 @@
-// 검색어는 모델이 만든다. 호출을 강제하고, 못 만들면 질문 앞 200자를 쓴다.
+// 검색어는 모델이 일반 생성으로 만든다. 못 만들면 질문 앞 200자를 쓴다.
 // 문맥으로는 이용자의 질문 최근 3개만 준다(파일 글과 이전 답은 주지 않는다).
+// 도구 호출 강제는 E2B가 '이 견적이 …' 같은 질문에서 max_tokens까지 호출을 못 끝내 질문 문장이 검색어가 되어 쓰지 않는다.
 export const QUERY_LIMIT = 200
 const TIMEOUT_MS = 30000
-
-const TOOL = {
-  type: 'function',
-  function: { name: 'search', description: '웹에서 찾는다', parameters: { type: 'object', properties: { query: { type: 'string', description: '검색어' } }, required: ['query'] } },
-}
 
 const oneLine = (text) => String(text).replace(/\s+/g, ' ').trim().slice(0, QUERY_LIMIT)
 
@@ -21,19 +17,19 @@ export async function makeQuery({ port, apiKey }, questions, signal) {
       signal: AbortSignal.any([AbortSignal.timeout(TIMEOUT_MS), ...(signal ? [signal] : [])]),
       body: JSON.stringify({
         messages: [
-          { role: 'system', content: `오늘은 ${new Date().toLocaleDateString('sv-SE')}이다. 지금 질문에 답하려면 웹에서 찾아야 할 검색어를 search 도구로 만들어라. 검색어는 핵심 낱말 몇 개만 쓰고 '뭐야', '무엇인가', '알려 줘' 같은 말은 넣지 마라.` },
+          { role: 'system', content: `오늘은 ${new Date().toLocaleDateString('sv-SE')}이다. 사용자의 지금 질문을 검색창에 넣을 낱말로 바꿔라. 문장으로 쓰지 말고 명사 2~5개만 쓴다. '이', '그', '내' 같은 가리키는 말과 '편이야', '알려 줘' 같은 말은 뺀다. 질문에 답하지 말고 검색어 한 줄만 출력한다. 예: '이 노트북이 비싼 편이야?' -> '노트북 평균 가격'. '그 병원 토요일에도 해?' -> '병원 토요일 진료시간'.` },
           { role: 'user', content },
         ],
-        tools: [TOOL],
-        tool_choice: 'required',
-        max_tokens: 128,
+        max_tokens: 64,
         temperature: 0,
         chat_template_kwargs: { enable_thinking: false },
       }),
     })
     const choice = (await response.json()).choices?.[0]
-    const query = choice?.finish_reason !== 'length' && JSON.parse(choice.message.tool_calls[0].function.arguments).query
-    if (typeof query === 'string' && query.trim()) return oneLine(query)
+    // 첫 줄만 쓰고 모델이 붙인 머리말과 따옴표는 뗀다. 잘린 출력은 쓰지 않는다.
+    const line = choice?.finish_reason === 'stop' && choice.message.content.trim().split('\n')[0]
+    const query = line && line.replace(/^검색어\s*:\s*/, '').replace(/^["'`]+|["'`]+$/g, '')
+    if (query && query.trim()) return oneLine(query)
   } catch {
     // 아래의 질문 문장을 쓴다.
   }

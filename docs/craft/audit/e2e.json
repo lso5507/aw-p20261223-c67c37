@@ -66,14 +66,7 @@
     },
     {
       "screen": "models-installed",
-      "viewport": "720x560",
-      "overlaps": [
-        {
-          "a": "p「빠른 대신 설명이 빠질 수 있음」",
-          "b": "div「복사했습니다. 대화 내용은 들어 있지 않습니다.」",
-          "px": 5368
-        }
-      ]
+      "viewport": "720x560"
     },
     {
       "screen": "chat-graded",

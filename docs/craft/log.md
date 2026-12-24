@@ -58,3 +58,38 @@
 - 검증(Linux): npm test 58/58, `e2e-file.mjs` 18화면 지적 0, `e2e-web.mjs`(E2E_ONLY=local: 위키백과·Exa 각 1회) 12화면 지적 0. 직접 가져오기·주소 읽기 실제 앱 재실행은 안 함
 - 구간 D: e2e.mjs·states.mjs 재실행, e2e-web 전체 1회, 버전 0.3.0. 실제 앱에서 E2B가 만든 검색어가 질문 문장 그대로였음(견적 메모) - `tools/search/query.js` 확인
 - 캡처 판단: 시안 방향 유지
+
+## v4 구간 D 나머지 상태·자체 점검, 0.3.0 마감 (2026-12-24)
+- 고침: 검색어가 질문 문장이 되던 원인은 도구 호출 강제가 모호한 질문에서 128토큰까지 안 끝난 것. `tools/search/query.js`를 일반 생성으로 바꿈(E2B 13문항x2 0.4~1.4초, 실제 앱 "견적 시세 비교"). 아이콘은 시안 캡처와 같은 400·24px 판(compare-design 9화면 최대 0.182%). states.mjs의 0.2.0 고정 문구, 버전 0.3.0, README·install.md
+- 검증(Linux): npm test 58/58, e2e.mjs 48화면(지적 1: 4초 알림이 목록 위에 뜬 것), e2e-file 18화면 0, states 21화면 0, e2e-web 전체 27화면 0(직접 가져오기 1회·주소 읽기 1쪽·위키백과·Exa 각 1회, 막힘 없음), --states 16상태, 0.3.0 Linux 패키지에서 check-extraction 통과, build-v0.2.0-2 코드로 만든 기록이 그대로 열림
+- CI: `build.yml`은 변경 없음. 읽어 확인한 것: 두 OS 모두 npm test·check-extraction(문서 8개·본문 추출·제외 패키지), Release 제목은 package.json 버전("말동무 0.3.0 시험판"), 안내는 docs/install.md. 태그를 안 만들어 Windows·Mac 실행은 미검증
+- 캡처 판단: 시안 방향 유지
+
+### 인수 조건 상태 (리뷰용, 서버 = Linux arm64 CPU)
+"충족"은 적힌 검증 범위 안에서다. CI(Windows·Mac)는 v3·v4 코드로 한 번도 안 돌았다.
+
+| ID | 상태 | 근거 | 남은 미검증 |
+|---|---|---|---|
+| F1 | 충족(서버) | `test/tools.test.js`(HWP·HWPX·PDF·DOCX·XLSX·TXT·MD·CSV·CP949), e2e-file(파일 창은 가짜) | 끌어다 놓기·실제 파일 창(PC), 실제 업무 HWP |
+| F2 | 미검증 | Linux 패키지에서 check-extraction 통과(한글 이름 8개, 제외 패키지 0), 네트워크 0은 tools.test | Windows·Mac 패키지(CI) |
+| F3 | 충족(서버) | tools.test(형식·스캔·암호·손상·20MB·시간 초과 코드), 문구는 `views/FileRow.jsx`, `shots/file-error-*` | 60초 초과는 짧은 시간의 가짜 프로세스로만. 문구별 화면 캡처는 일부만 |
+| F4 | 충족(서버) | tools.test·web.test(예산·구간), e2e-file 2구간 | 파일+검색+이어 묻기를 함께는 가짜 모델로만 |
+| F5 | 충족(서버) | tools.test(저장 파일에 글 없음, needsFile), `shots/v4-state-needs-file-*` | 없음 |
+| W1 | 충족(서버) | web.test 요청 계수 0 | 없음 |
+| W2 | 충족(서버) | web.test, e2e-web 실제 E2B | 다른 모델의 검색어 품질 |
+| W3 | 충족(서버) | web.test(확인한 검색어만, 취소 0건), e2e-web(Esc 취소) | 없음 |
+| W4 | 부분 | web.test(암호화, history·설정·화면 값에 키 없음. 가짜 safeStorage) | Mac 키체인 창·Windows 저장(PC) |
+| W5 | 충족(서버) | web.test, e2e-web(동의 전 버튼 비활성) | 없음 |
+| W6 | 충족(서버) | web.test(record·저장), e2e-web 출처 표시 | 없음 |
+| W7 | 충족(서버) | web.test(막힘·한도·키·연결·0건, 재시도·전환 0, 멈추기) | 실제 막힘 화면(이번엔 안 막힘) |
+| W8 | 충족(서버) | web.test(sourceUrl·도구 없음), e2e-web(출처 클릭은 저장된 주소만) | 답 속 링크·그림 차단은 이번에 따로 재확인하지 않음(리뷰에서 볼 것) |
+| W9 | 부분 | 직접·Exa·위키백과 실제 1회 한국어 답과 출처(`shots/search-*`) | Tavily 실제 응답(키 없음), 가정용 회선(PC) |
+| W10 | 충족(서버) | web.test(고른 곳만, 재시작 유지) | 없음 |
+| W11 | 충족(서버) | web.test, e2e-web 위키백과 주소 1쪽 | [읽지 않기] 0건은 가짜 서버로만 |
+| W12 | 부분 | web.test(내부망·재지정·크기·시간) | CI |
+| W13 | 충족(서버) | web.test(네이버·robots, User-Agent) | 없음 |
+| W14 | 부분 | Linux 패키지 본문 추출 외부 요청 0, web.test EUC-KR, e2e-web 본문 2쪽 | 숨은 창 시간 초과 종료는 검사 없음(코드만), CI |
+| V1 | 충족(서버) | compare-design 최대 0.182%, e2e 3폭 ux-audit(지적 1은 위 알림), 옛 문구 grep 0 | 없음 |
+| V2 | 충족(서버) | e2e-web(진단에 검색어·주소·파일 글 없음), web.test·tools.test(평균 속도 제외) | 파일 이름이 진단에 없음은 "견적" 낱말로만 확인 |
+| V3 | 부분 | 0.2.0 코드로 만든 history.json이 같게 열림, e2e.mjs(C1~C6, R1~R3, M1, M2) | CI, 요청자 PC의 실제 0.2.0 데이터 |
+| P1 | 충족(서버) | states(127.0.0.1·401·중복 실행·종료), web.test 요청 계수, 모델 조회·받기는 e2e.mjs | 앱 전체의 외부 접속을 패킷으로 감시하지는 않음. 종료 확인 CI |

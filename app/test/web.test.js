@@ -117,7 +117,7 @@ test('직접 가져오기: 검색 1회와 본문 2쪽. 네이버와 robots 금�
   assert.ok(!s.systems.at(-1).includes('<자료>'))
 })
 
-test('모델이 호출하지 않으면 질문 문장이 검색어다', async (t) => {
+test('모델이 검색어를 내지 않으면 질문 문장이 검색어다', async (t) => {
   const s = await start(t, { queryReply: () => null })
   await enable(s.controller, 'wikipedia')
   await s.controller.configureSearch({ provider: 'wikipedia' })
