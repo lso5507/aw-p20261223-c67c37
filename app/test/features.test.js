@@ -11,18 +11,23 @@ import { HfError, listGguf, parseRepo, safeName } from '../main/hf.js'
 import { contextFor } from '../main/history.js'
 import { loadSettings } from '../main/settings.js'
 import { LlamaServer } from '../main/llama.js'
+import { flushWrites } from '../main/store.js'
 import { CATALOG } from '../shared/catalog.js'
 import { askedCount, exportText, resultRows } from '../shared/results.js'
 
 const tmp = async (t) => {
   const dir = await mkdtemp(path.join(os.tmpdir(), '구간 '))
-  t.after(() => rm(dir, { recursive: true, force: true }))
+  // 남은 저장을 마치고 지운다. Windows·Mac은 지우는 중에 파일이 생기거나 열려 있으면 실패한다.
+  t.after(async () => {
+    await flushWrites()
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+  })
   return dir
 }
 const exists = (file) => access(file).then(() => true, () => false)
 const sha = (data) => createHash('sha256').update(data).digest('hex')
 
-/** OpenAI 호환 응답을 흉내 낸다. reply(messages)가 null이면 오류. */
+/** OpenAI 호환 응답을 흉내 낸다. reply(messages)가 null이면 오류, undefined면 앞부분만 보내고 멈춘다. */
 async function fakeModel(t, reply) {
   const seen = []
   const server = createServer(async (req, res) => {
@@ -33,7 +38,8 @@ async function fakeModel(t, reply) {
     const text = reply(messages)
     if (text === null) return res.writeHead(500).end('boom')
     res.writeHead(200, { 'Content-Type': 'text/event-stream' })
-    res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: text } }] })}\n\n`)
+    res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: text ?? '반' } }] })}\n\n`)
+    if (text === undefined) return
     res.end(`data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: 'stop' }], timings: { predicted_per_second: 20 } })}\n\ndata: [DONE]\n\n`)
   })
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
@@ -42,8 +48,9 @@ async function fakeModel(t, reply) {
 }
 
 async function setup(t, { dataDir, reply = () => '안녕하세요', downloadFetch } = {}) {
-  dataDir ??= await tmp(t)
+  // 정리는 등록한 순서로 돈다. 폴더 삭제가 실패해도 서버는 닫히도록 서버를 먼저 연다.
   const model = await fakeModel(t, reply)
+  dataDir ??= await tmp(t)
   const events = []
   const opened = []
   let waiting = []
@@ -149,12 +156,25 @@ test('생성 오류 뒤 다시 답 받기, 못 받은 질문은 다음 문맥에
   const done = s.answered()
   assert.equal(s.controller.retry(c.id), true)
   await done
+  await s.controller.flush()
   assert.deepEqual(c.messages.map((m) => [m.role, m.content]), [['user', '질문'], ['assistant', '됐어요']])
   assert.equal(s.controller.retry(c.id), false)
   assert.deepEqual(
     contextFor([{ role: 'user', content: 'a' }, { role: 'assistant', content: '', status: 'error' }, { role: 'user', content: 'b' }]),
     [{ role: 'user', content: 'b' }],
   )
+})
+
+test('답을 쓰던 중에 끝내면 받은 부분까지 저장한 뒤 마친다', async (t) => {
+  const s = await setup(t, { reply: () => undefined })
+  await openImported(s)
+  assert.equal(s.controller.send(null, '질문'), true)
+  while (!s.events.some((e) => e.type === 'delta')) await new Promise((resolve) => setTimeout(resolve, 5))
+  s.controller.stopChat()
+  await s.controller.flush()
+  const file = JSON.parse(await readFile(path.join(s.dataDir, 'history.json'), 'utf8'))
+  const answer = file.conversations[0].messages[1]
+  assert.deepEqual([answer.content, answer.status], ['반', 'stopped'])
 })
 
 test('빈 글은 보내지 않고, 모델이 준비되지 않으면 받지 않는다', async (t) => {

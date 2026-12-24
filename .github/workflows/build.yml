@@ -26,6 +26,7 @@ jobs:
           cache-dependency-path: app/package-lock.json
       - run: npm ci
       - run: npm test
+        timeout-minutes: 5
       - name: llama-server 준비 (SHA-256 확인, VC++ 런타임 동봉)
         shell: pwsh
         run: |
@@ -113,6 +114,7 @@ jobs:
           cache-dependency-path: app/package-lock.json
       - run: npm ci
       - run: npm test
+        timeout-minutes: 5
       - run: npm run fetch-llama
       - run: npm run dist -- --mac --arm64
         env:

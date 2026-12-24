@@ -29,6 +29,7 @@ export class Controller {
     this.history = new History(path.join(dataDir, 'history.json'))
     this.library = new Library(path.join(dataDir, 'library.json'))
     this.listing = null
+    this.answering = null
     this.download = null
     this.engine = { status: 'idle' }
     this.speeds = []
@@ -305,7 +306,7 @@ export class Controller {
     const question = String(text ?? '').trim()
     if (!question || this.engine.status !== 'ready' || this.chat) return false
     const conversation = this.history.find(conversationId) ?? this.history.create(question)
-    void this.answer(conversation, question)
+    this.startAnswer(conversation, question)
     return true
   }
 
@@ -315,8 +316,12 @@ export class Controller {
     const [question, answer] = conversation?.messages.slice(-2) ?? []
     if (answer?.status !== 'error' || this.engine.status !== 'ready' || this.chat) return false
     conversation.messages.splice(-2)
-    void this.answer(conversation, question.content)
+    this.startAnswer(conversation, question.content)
     return true
+  }
+
+  startAnswer(conversation, question) {
+    this.answering = Promise.allSettled([this.answering, this.answer(conversation, question)])
   }
 
   async answer(conversation, question) {
@@ -370,8 +375,9 @@ export class Controller {
     this.chat = null
   }
 
-  /** 끝내기 전에 남은 저장을 마친다. */
-  flush() {
-    return flushWrites()
+  /** 끝내기 전에 남은 저장을 마친다. 멈춘 답은 마무리하면서 저장하므로 먼저 기다린다. */
+  async flush() {
+    await this.answering
+    await flushWrites()
   }
 }
