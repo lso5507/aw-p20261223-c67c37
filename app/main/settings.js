@@ -1,6 +1,6 @@
 import { backup, isObject, readJson, writeJson } from './store.js'
 
-const DEFAULTS = { selected: null, useGpu: true }
+const DEFAULTS = { selected: null, useGpu: true, searchProvider: 'direct', directAck: false, exaConsent: false }
 
 export async function loadSettings(file) {
   const data = await readJson(file)

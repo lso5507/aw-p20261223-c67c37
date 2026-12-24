@@ -1,4 +1,4 @@
-import { app, BrowserWindow, clipboard, dialog, ipcMain, net, session, shell, utilityProcess } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, net, safeStorage, session, shell, utilityProcess } from 'electron'
 import { existsSync } from 'node:fs'
 import { readdir, writeFile } from 'node:fs/promises'
 import os from 'node:os'
@@ -11,6 +11,7 @@ import { LlamaServer } from './llama.js'
 import { LLAMA_TAG } from './llama-version.js'
 import { EXTENSIONS } from './tools/extract.js'
 import { processExtractor } from './tools/file.js'
+import { blocked, extractPage } from './tools/web/extract.js'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const exe = process.platform === 'win32' ? 'llama-server.exe' : 'llama-server'
@@ -128,13 +129,17 @@ async function saveResults() {
   return { name: path.basename(filePath) }
 }
 
+const SMOKE_PAGE = `<html><head><title>본문 추출 확인</title><link rel="stylesheet" href="https://example.com/a.css"></head><body><nav>메뉴</nav><article><h1>본문 추출 확인</h1>${'<p>말동무 본문 추출 확인 문단입니다. 저장한 페이지에서 글만 뽑고 다른 것은 불러오지 않습니다.</p>'.repeat(8)}<img src="https://example.com/a.png"><script src="https://example.com/a.js"></script><iframe src="https://example.com/"></iframe></article></body></html>`
+
 /** CI용: 패키지한 앱이 화면까지 뜨는지와 llama-server가 들어 있는지를 파일에 남기고 끝낸다. */
 function smoke() {
   window.webContents.once('did-finish-load', async () => {
     await new Promise((resolve) => setTimeout(resolve, 1500))
     const heading = await window.webContents.executeJavaScript("document.querySelector('h1')?.textContent ?? ''")
     const extraction = process.env.MALDONGMU_SMOKE_FILES && (await smokeFiles(process.env.MALDONGMU_SMOKE_FILES))
-    await writeFile(smokeFile, JSON.stringify({ heading, llama: existsSync(llamaPath), devices: await llama.listDevices(), ...extraction }))
+    // 패키지 안에서 본문 추출이 되고, 원격 자원을 부르지 않는지 본다.
+    const page = await extractPage(SMOKE_PAGE).catch((error) => ({ error: error.message }))
+    await writeFile(smokeFile, JSON.stringify({ heading, llama: existsSync(llamaPath), devices: await llama.listDevices(), ...extraction, page, pageRequests: blocked.count }))
     app.quit()
   })
 }
@@ -153,7 +158,10 @@ if (!app.requestSingleInstanceLock()) {
       memoryGB: toGB(os.totalmem()),
       llama,
       extract,
-      // 시스템 프록시를 따르도록 Electron의 net을 쓴다. 외부 접속은 모델 내려받기뿐이다.
+      extractPage,
+      safeStorage,
+      // 모델 내려받기는 시스템 프록시를 따르도록 Electron의 net을 쓴다. 그 밖의 외부 접속은 이용자가 켠 검색과
+      // 붙여 넣은 주소의 페이지 읽기뿐이며, 접속하는 순간의 주소를 검사해야 해서 tools/web/fetch.js(Node)를 지난다.
       downloadFetch: (url, init) => net.fetch(url, init),
       emitState: (state) => window?.webContents.send('state', state),
       emitChat: (event) => window?.webContents.send('chat', event),
@@ -165,8 +173,17 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.handle('cancel', () => controller.cancelDownload())
     ipcMain.handle('open', (_e, key, options) => void controller.open(key, options))
     ipcMain.handle('gpu', (_e, useGpu) => void controller.setGpu(Boolean(useGpu)))
-    ipcMain.handle('send', (_e, conversationId, text) => controller.send(conversationId, text))
-    ipcMain.handle('retry', (_e, conversationId) => controller.retry(conversationId))
+    ipcMain.handle('send', (_e, conversationId, text, options) => controller.send(conversationId, text, { web: options?.web !== false }))
+    ipcMain.handle('retry', (_e, conversationId, options) => controller.retry(conversationId, { web: options?.web !== false }))
+    ipcMain.handle('set-search', (_e, conversationId, on) => controller.setSearch(conversationId, Boolean(on)))
+    ipcMain.handle('search-config', (_e, config) => controller.configureSearch(config))
+    ipcMain.handle('search-key', (_e, key) => controller.setSearchKey(key))
+    ipcMain.handle('search-key-remove', () => controller.removeSearchKey())
+    ipcMain.handle('confirm-query', (_e, answer) => controller.confirmQuery(answer))
+    ipcMain.handle('open-source', (_e, conversationId, messageId, index) => {
+      const url = controller.sourceUrl(conversationId, messageId, index)
+      if (url) return shell.openExternal(url)
+    })
     ipcMain.handle('grade', (_e, conversationId, messageId, grade) => controller.grade(conversationId, messageId, grade))
     ipcMain.handle('history', async () => (await ready, controller.history.conversations))
     ipcMain.handle('rescan', () => controller.rescan())

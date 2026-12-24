@@ -17,7 +17,8 @@ export const tmp = async (t) => {
 }
 
 /** OpenAI 호환 응답을 흉내 낸다. reply(messages)가 null이면 오류, undefined면 앞부분만 보내고 멈춘다. */
-async function fakeModel(t, reply) {
+async function fakeModel(t, reply, queryReply) {
+  const queries = []
   const seen = []
   const systems = []
   const server = createServer(async (req, res) => {
@@ -27,6 +28,13 @@ async function fakeModel(t, reply) {
     // 토큰 세기는 한 글자를 한 토큰으로 흉내 낸다.
     if (req.url === '/apply-template') return res.end(JSON.stringify({ prompt: request.messages.map((m) => m.content).join('\n') }))
     if (req.url === '/tokenize') return res.end(JSON.stringify({ tokens: Array.from({ length: request.content.length }) }))
+    // 검색어 만들기. queryReply가 문자열이면 도구 호출, 아니면 호출 없음.
+    if (request.tools) {
+      queries.push(request)
+      const query = queryReply(request.messages)
+      const calls = typeof query === 'string' ? [{ function: { name: 'search', arguments: JSON.stringify({ query }) } }] : undefined
+      return res.end(JSON.stringify({ choices: [{ finish_reason: calls ? 'tool_calls' : 'stop', message: { content: '', tool_calls: calls } }] }))
+    }
     const { messages } = request
     systems.push(messages[0].content)
     seen.push(messages.slice(1))
@@ -39,12 +47,12 @@ async function fakeModel(t, reply) {
   })
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
   t.after(() => (server.closeAllConnections(), server.close()))
-  return { port: server.address().port, seen, systems }
+  return { port: server.address().port, seen, systems, queries }
 }
 
-export async function setup(t, { dataDir, reply = () => '안녕하세요', downloadFetch, extract } = {}) {
+export async function setup(t, { dataDir, reply = () => '안녕하세요', queryReply = () => '검색어', downloadFetch, extract, ...options } = {}) {
   // 정리는 등록한 순서로 돈다. 폴더 삭제가 실패해도 서버는 닫히도록 서버를 먼저 연다.
-  const model = await fakeModel(t, reply)
+  const model = await fakeModel(t, reply, queryReply)
   dataDir ??= await tmp(t)
   const events = []
   const opened = []
@@ -54,6 +62,7 @@ export async function setup(t, { dataDir, reply = () => '안녕하세요', downl
     memoryGB: 8,
     downloadFetch,
     extract,
+    ...options,
     llama: {
       start: async (options) => (opened.push(options), { port: model.port, apiKey: 'k', device: { gpu: false, label: 'CPU' }, loadMs: 1 }),
       stop: async () => {},
@@ -78,7 +87,7 @@ export async function setup(t, { dataDir, reply = () => '안녕하세요', downl
     await controller.flush()
     return controller.history.conversations[0]
   }
-  return { controller, dataDir, events, opened, ask, seen: model.seen, systems: model.systems, answered }
+  return { controller, dataDir, events, opened, ask, seen: model.seen, systems: model.systems, queries: model.queries, answered }
 }
 
 /** 크기만 맞춘 가짜 대신 작은 GGUF를 불러와 연다. */

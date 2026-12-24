@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { modelStats } from '../../shared/results.js'
+import { findUrls } from '../../shared/urls.js'
 import ChatView from './views/ChatView.jsx'
+import { QueryDialog, SearchDialog } from './views/SearchDialogs.jsx'
 import InfoPanel from './views/InfoPanel.jsx'
 import { secondaryButton } from './views/ui.js'
 
@@ -17,6 +19,16 @@ export default function Chat({ state, conversations, activeId, draft, onDraft, o
   const ready = engine.status === 'ready'
   const seconds = useElapsed(engine)
   const [tooLong, setTooLong] = useState(false)
+  // 검색 설정 대화상자: null | 'enable' | 'settings'
+  const [searchDialog, setSearchDialog] = useState(null)
+  const [skipUrls, setSkipUrls] = useState(false)
+  const { search, preparing, confirm } = state
+  const searchOn = search.on.includes(activeId ?? '')
+  const urlKey = findUrls(draft).join(' ')
+  // [읽지 않기]는 그 주소에만 적용한다.
+  useEffect(() => {
+    if (!urlKey) setSkipUrls(false)
+  }, [urlKey])
   const conversation = conversations.find((c) => c.id === activeId)
   const file = state.files?.[activeId ?? '']
 
@@ -37,11 +49,11 @@ export default function Chat({ state, conversations, activeId, draft, onDraft, o
 
   const submit = async () => {
     const text = draft.trim()
-    if (!text || !ready || writing || file?.reading) return
+    if (!text || !ready || writing || preparing || file?.reading) return
     follow.current = true
     setTooLong(false)
     onDraft('')
-    const sent = await window.app.send(activeId, text)
+    const sent = await window.app.send(activeId, text, { web: !skipUrls })
     if (sent === true) return
     onDraft(text)
     setTooLong(sent === 'long')
@@ -53,6 +65,31 @@ export default function Chat({ state, conversations, activeId, draft, onDraft, o
     follow.current = true
     onActive(id)
     input.current?.focus()
+  }
+
+  const toggleSearch = async () => {
+    if ((await window.app.setSearch(activeId, !searchOn)) === 'setup') setSearchDialog('enable')
+    else input.current?.focus()
+  }
+
+  const submitSearch = async (config) => {
+    await window.app.configureSearch(config)
+    if (searchDialog === 'enable') await window.app.setSearch(activeId, true)
+    setSearchDialog(null)
+  }
+
+  const retry = async (options) => {
+    follow.current = true
+    setTooLong((await window.app.retry(activeId, options)) === 'long')
+  }
+
+  // 검색·읽기 실패의 버튼. 제공자를 바꿔도 자동으로 다시 보내지 않는다.
+  const onProblem = (name, message) => {
+    if (name === 'settings') setSearchDialog('settings')
+    else if (name === 'paste') {
+      onDraft(messages[messages.indexOf(message) - 1]?.content ?? '')
+      input.current?.focus()
+    } else retry(name === 'noweb' ? { web: false } : undefined)
   }
 
   const openModels = () => {
@@ -97,14 +134,22 @@ export default function Chat({ state, conversations, activeId, draft, onDraft, o
         onSection={(section) => window.app.setSection(activeId, section)}
         modelName={model?.name ?? '모델 없음'}
         onSend={submit}
+        search={{ on: searchOn, provider: search.provider }}
+        onToggleSearch={toggleSearch}
+        skipUrls={skipUrls}
+        onSkipUrls={() => setSkipUrls(true)}
+        preparing={preparing && preparing.conversationId === (activeId ?? '')}
+        onProblem={onProblem}
+        onOpenSource={(messageId, index) => window.app.openSource(activeId, messageId, index)}
         onStop={() => window.app.stop()}
-        onRetry={async () => {
-          follow.current = true
-          setTooLong((await window.app.retry(activeId)) === 'long')
-        }}
+        onRetry={() => retry()}
         onGrade={(id, grade) => onGraded(activeId, id, grade)}
         onSelect={show}
-        onNewChat={() => show(null)}
+        onNewChat={() => {
+          // 새 대화는 검색을 끈 채 시작한다.
+          window.app.setSearch(null, false)
+          show(null)
+        }}
         onModels={openModels}
         onInfo={() => setInfo(true)}
         grades={stats}
@@ -124,11 +169,27 @@ export default function Chat({ state, conversations, activeId, draft, onDraft, o
           {...{ engine, useGpu, onDiagnostics }}
           modelName={model?.name}
           onGpu={(value) => window.app.setGpu(value)}
+          search={search}
+          onSearchSettings={() => {
+            setInfo(false)
+            setSearchDialog('settings')
+          }}
           onModels={openModels}
           onOpenData={() => window.app.openDataFolder()}
           onClose={() => setInfo(false)}
         />
       )}
+      {searchDialog && (
+        <SearchDialog
+          mode={searchDialog}
+          search={search}
+          onSaveKey={(key) => window.app.setSearchKey(key)}
+          onRemoveKey={() => window.app.removeSearchKey()}
+          onSubmit={submitSearch}
+          onClose={() => setSearchDialog(null)}
+        />
+      )}
+      {confirm && <QueryDialog confirm={confirm} onAnswer={(answer) => window.app.confirmQuery(answer)} />}
     </>
   )
 }

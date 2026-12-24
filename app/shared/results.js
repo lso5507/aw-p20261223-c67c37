@@ -1,5 +1,6 @@
 // 모델별 결과 집계와 저장 파일. 화면(결과, 이번 채점)과 저장 파일이 같은 계산을 쓴다.
 import { averageSpeed, speedLine, tpsLabel } from './format.js'
+import { problemOf, recordLines } from './search.js'
 
 const answersOf = (conversations) => conversations.flatMap((c) => c.messages).filter((m) => m.role === 'assistant')
 const answered = (m) => m.status === 'done' || m.status === 'stopped'
@@ -53,10 +54,13 @@ export function exportText(conversations, models = [], now = new Date()) {
       const meta = [m.modelName]
       if (answered(m)) meta.push(speedLine(m.firstMs, m.tps))
       if (m.status === 'stopped') meta.push('멈춤')
-      if (m.record?.file) meta.push(`파일 ${m.record.file.name} ${m.record.file.section}/${m.record.file.sections} 구간`)
       if (m.status === 'error') meta.push('답을 끝까지 받지 못함')
       meta.push(`채점: ${GRADE[m.grade] ?? '-'}`)
-      lines.push(`### 답 (${meta.join(', ')})`, '', m.content || '-', '')
+      const content = m.status === 'failed' ? problemOf(m.problem).message : m.content || '-'
+      const ran = recordLines(m.record).map((line) => `- ${line}`)
+      const sources = (m.record?.sources ?? []).map((s) => `- ${s.title} <${s.url}> (${s.body ? '본문' : '발췌만'})`)
+      lines.push(`### 답 (${meta.join(', ')})`, '', ...(ran.length ? [...ran, ''] : []), content, '')
+      if (sources.length) lines.push(`답에 넣은 자료 ${sources.length}건`, '', ...sources, '')
     }
   }
   return lines.join('\n')

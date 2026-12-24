@@ -35,7 +35,9 @@
     "vite": "^8.4.5"
   },
   "dependencies": {
+    "@mozilla/readability": "0.6.0",
     "iconv-lite": "0.7.3",
+    "ipaddr.js": "2.5.0",
     "kordoc": "4.26.10"
   }
 }

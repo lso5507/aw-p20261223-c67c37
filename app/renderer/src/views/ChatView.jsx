@@ -5,6 +5,8 @@ import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { speedLine, tpsLabel } from '../../../shared/format.js'
 import { isSendKey } from '../../../shared/ime.js'
+import { searchHint } from '../../../shared/search.js'
+import { Problem, Progress, RecordLines, Sources, UrlLine } from './WebParts.jsx'
 import FileRow from './FileRow.jsx'
 import { AddIcon, ResultsIcon, SettingsIcon } from './icons.jsx'
 import { secondaryButton } from './ui.js'
@@ -28,7 +30,7 @@ const sideHead = 'text-body-sm font-body-sm text-on-surface-variant font-medium'
 const statCard = 'bg-surface-container-lowest border border-outline-variant rounded-lg flex flex-col gap-1'
 
 export default function ChatView(props) {
-  const { messages, draft, onDraft, onSend, onStop, onNewChat, onModels, onResults, onInfo, ready, writing, notice, file, onPickFile, onDropFile, scrollRef, onScroll, inputRef, grades, speed, showChips } = props
+  const { messages, draft, onDraft, onSend, onStop, onNewChat, onModels, onResults, onInfo, ready, writing, notice, file, onPickFile, onDropFile, search, onToggleSearch, skipUrls, onSkipUrls, preparing, scrollRef, onScroll, inputRef, grades, speed, showChips } = props
   const empty = !messages.length
   const [listOpen, setListOpen] = useState(false)
   const [dragging, setDragging] = useState(false)
@@ -124,6 +126,8 @@ export default function ChatView(props) {
           <div className="pt-4 border-t border-outline-variant/60 flex flex-col gap-2 shrink-0">
             {notice}
             <FileRow {...props} />
+            {onSkipUrls && <UrlLine draft={draft} skip={skipUrls} onSkip={onSkipUrls} />}
+            {preparing && <p role="status" className="text-body-sm font-body-sm text-on-surface-variant">검색어를 만드는 중</p>}
             <div className="flex items-end gap-3">
               <textarea
                 ref={inputRef}
@@ -141,7 +145,7 @@ export default function ChatView(props) {
                   onSend()
                 }}
               />
-              {writing ? (
+              {writing || preparing ? (
                 <button className="h-[46px] px-5 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface text-body-md font-body-md hover:bg-surface-container-low transition-colors duration-150 shrink-0" type="button" onClick={onStop}>
                   답 멈추기
                 </button>
@@ -153,8 +157,14 @@ export default function ChatView(props) {
             </div>
             <div className="flex items-center gap-3">
               {onPickFile && <button className={`${secondaryButton} shrink-0`} type="button" onClick={onPickFile}>파일 붙이기</button>}
+              {onToggleSearch && (
+                <button className={`${secondaryButton} shrink-0`} type="button" aria-pressed={search.on} onClick={onToggleSearch}>
+                  웹 검색 {search.on ? '켬' : '끔'}
+                </button>
+              )}
               <p className="text-body-sm font-body-sm text-on-surface-variant">AI가 만든 답이라 틀릴 수 있습니다.</p>
             </div>
+            {search?.on && <p className="text-body-sm font-body-sm text-on-surface-variant">{searchHint(search.provider)}</p>}
           </div>
         </div>
       </main>
@@ -275,24 +285,24 @@ const GRADES = [
   { key: 'bad', label: '별로', on: 'border-tertiary bg-tertiary-fixed/40 text-tertiary', stroke: 'stroke-tertiary', d: 'M12.5 3L3.5 13' },
 ]
 
-function Answer({ message: m, last, onGrade, onRetry, ready }) {
+function Answer({ message: m, last, onGrade, onRetry, onProblem, onOpenSource, ready }) {
   // 누른 순간에만 펜 긋기를 보인다.
   const [drawn, setDrawn] = useState(null)
   const finished = m.status === 'done' || m.status === 'stopped'
   return (
     <article className="flex flex-col gap-2.5">
       <div className="md anywhere border-l-2 border-primary-container pl-4 text-body-md font-body-md text-on-surface">
-        {m.record?.file && (
-          <p className="text-body-sm font-body-sm text-on-surface-variant">
-            {m.record.file.name} {m.record.file.section}/{m.record.file.sections} 구간을 읽고 답함
-          </p>
-        )}
-        {m.content ? (
+        <RecordLines record={m.record} />
+        {m.status === 'writing' && m.progress && !m.content ? (
+          <Progress progress={m.progress} />
+        ) : m.content ? (
           <Markdown remarkPlugins={[remarkGfm]} components={components}>{m.content}</Markdown>
         ) : (
-          <p className="text-on-surface-variant">{m.status === 'writing' ? '답을 준비하는 중' : '-'}</p>
+          m.status !== 'failed' && <p className="text-on-surface-variant">{m.status === 'writing' ? '답을 준비하는 중' : '-'}</p>
         )}
       </div>
+      {m.status === 'failed' && <Problem problem={m.problem} actions={last && ready ? (name) => onProblem(name, m) : null} />}
+      <Sources sources={m.record?.sources} onOpen={(i) => onOpenSource?.(m.id, i)} />
       {finished && (
         <div className="pl-4 flex items-center justify-between gap-4">
           <span data-meta className="text-body-sm font-body-sm text-on-surface-variant tabular-nums">

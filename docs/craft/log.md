@@ -43,3 +43,11 @@
 - 구간 C: FileRow·끌어다 놓기·기록 줄은 임시 모양(v4 시안으로 교체, 칩 줄·파일명 가운데 줄임)
 - 남음: Windows·Mac CI(태그 안 만듦, `scripts/check-extraction.mjs` 단계 추가됨), 실제 끌어다 놓기·버튼 파일 창은 PC. 파일 창은 검사에서 가짜로 바꿈
 - 주의: `npm ci` 뒤에는 `npx install-electron`. HWP fixture를 다시 만들 때만 `--no-save @rhwp/core`
+
+## v4 구간 B 웹 검색·주소 읽기 (2026-12-24)
+- 끝: `app/main/tools/web.js`(등록부)·`tools/search/`(direct·tavily·exa·wikipedia·query)·`tools/web/`(guard·fetch·robots·pages·extract 숨은 창·rank), `main/secrets.js`, `shared/search.js`(화면 문구)·`urls.js`, controller의 send/retry(실패는 status 'failed'+problem, 파일 대화는 state.confirm), 안내 문구·install.md
+- 검증(Linux): npm test 58/58(`test/web.test.js` 외부 요청 계수), 패키지 앱에서 `check-extraction.mjs`(본문 추출 요청 0), `scripts/e2e-web.mjs` 실제 E2B + DuckDuckGo 1회·위키백과·Exa·주소 읽기(두 번에 나눠 실행), 그때 본 12화면 ux-audit 0(`audit/web.json`), compare-design 통과(results 1.998%는 문구 교체)
+- 미검증: Tavily 실제 응답(키 없음, 가짜 응답만), Windows·Mac CI, 검색 막힘·진행 문구·Tavily 키 화면의 실제 모양(캡처 없음)
+- 구간 C: `views/SearchDialogs.jsx`·`WebParts.jsx`·`Dialog.jsx`·ChatView 검색 버튼은 임시 모양(v4 시안 T1~T4로 교체, `renderer/src/design/main.jsx`에 새 props 예시 추가, 비교 기준 `*-v4`). 주소 줄은 `UrlLine`, 기록 문구는 `recordLines`
+- 구간 D: e2e.mjs·e2e-file.mjs·states.mjs 재실행, 버전 0.3.0
+- 캡처 판단: 기능 확인용 배치, 구간 C에서 시안으로 바꿈

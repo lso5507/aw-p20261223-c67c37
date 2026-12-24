@@ -25,7 +25,7 @@ export default function ModelsView({ memoryGB, models, recommended, picked, onPi
               )}
             </span>
           </div>
-          <p className="font-body-sm text-body-sm text-on-surface-variant">모델은 고른 것만 받습니다. 대화는 이 PC 밖으로 나가지 않습니다.</p>
+          <p className="font-body-sm text-body-sm text-on-surface-variant">모델은 고른 것만 받습니다. 답은 이 PC에서 만듭니다. 웹 검색을 쓰면 검색어가 밖으로 나가고, 열어 본 사이트에 이 PC의 IP가 남습니다.</p>
         </header>
         <div className="flex-1 min-h-0 overflow-y-auto px-8 py-2">
           {showMine && (

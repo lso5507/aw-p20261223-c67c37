@@ -1,12 +1,13 @@
 // S4 모델·정보. 시안이 없어 DESIGN.md 6·8절대로 오른쪽 420 패널에 대화 화면의 토큰을 쓴다.
 import { useEffect, useRef } from 'react'
 import { version } from '../../../package.json'
+import { PROVIDER_NAMES } from '../../../shared/search.js'
 import { secondaryButton } from './ui.js'
 
 const head = 'font-body-sm text-body-sm font-medium text-on-surface-variant'
 const section = 'flex flex-col gap-2 pt-6 border-t border-outline-variant'
 
-export default function InfoPanel({ modelName, engine, useGpu, onGpu, onModels, onOpenData, onDiagnostics, onClose }) {
+export default function InfoPanel({ modelName, engine, useGpu, onGpu, onModels, search, onSearchSettings, onOpenData, onDiagnostics, onClose }) {
   const close = useRef(null)
   useEffect(() => close.current.focus(), [])
   useEffect(() => {
@@ -34,6 +35,13 @@ export default function InfoPanel({ modelName, engine, useGpu, onGpu, onModels, 
           </label>
           <p className="font-body-sm text-body-sm text-on-surface-variant">바꾸면 모델을 다시 엽니다. 열리지 않으면 꺼 보세요.</p>
         </section>
+        {search && (
+          <section className={section}>
+            <h3 className={head}>웹 검색</h3>
+            <p className="font-body-md text-body-md">{search.provider === 'direct' ? '직접 가져오기 (DuckDuckGo)' : PROVIDER_NAMES[search.provider]}</p>
+            <button className={`${secondaryButton} self-start`} type="button" onClick={onSearchSettings}>검색 설정</button>
+          </section>
+        )}
         <section className={section}>
           <h3 className={head}>이 PC의 파일</h3>
           <button className={`${secondaryButton} self-start`} type="button" onClick={onOpenData}>저장 폴더 열기</button>
