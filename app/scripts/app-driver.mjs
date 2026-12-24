@@ -11,6 +11,29 @@ export const electronPath = path.join(root, 'node_modules', 'electron', 'dist', 
 // 앱의 최소 창(720x560)부터. 데스크톱 앱이라 390px 폭은 없다.
 const SIZES = [[1280, 1024], [1440, 900], [720, 560]]
 
+// ux-audit은 스크롤 영역에 잘려 보이지 않는 글자도 겹침으로 세므로, 검사하는 동안만 감춘다.
+export const hideScrolledOut = (page, hide) =>
+  page.evaluate((hide) => {
+    for (const el of document.querySelectorAll('[data-audit-hidden]')) {
+      el.style.visibility = ''
+      el.removeAttribute('data-audit-hidden')
+    }
+    if (!hide) return
+    for (const el of document.querySelectorAll('body *')) {
+      const r = el.getBoundingClientRect()
+      for (let box = el.parentElement; box && box !== document.body; box = box.parentElement) {
+        if (!/auto|scroll/.test(getComputedStyle(box).overflowY)) continue
+        const b = box.getBoundingClientRect()
+        if (r.top >= b.top - 1 && r.bottom <= b.bottom + 1) continue
+        // 큰 묶음은 두고 안의 글자 줄만 감춘다.
+        if (r.height > b.height / 2) continue
+        el.style.visibility = 'hidden'
+        el.setAttribute('data-audit-hidden', '')
+        break
+      }
+    }
+  }, hide)
+
 export function driver(dataDir, shotsDir) {
   mkdirSync(shotsDir, { recursive: true })
   const errors = []
@@ -30,29 +53,6 @@ export function driver(dataDir, shotsDir) {
     await app.evaluate(({ BrowserWindow }, s) => BrowserWindow.getAllWindows()[0].setContentSize(...s), [width, height])
     await page.waitForTimeout(300)
   }
-
-  // ux-audit은 스크롤 영역에 잘려 보이지 않는 글자도 겹침으로 세므로, 검사하는 동안만 감춘다.
-  const hideScrolledOut = (page, hide) =>
-    page.evaluate((hide) => {
-      for (const el of document.querySelectorAll('[data-audit-hidden]')) {
-        el.style.visibility = ''
-        el.removeAttribute('data-audit-hidden')
-      }
-      if (!hide) return
-      for (const el of document.querySelectorAll('body *')) {
-        const r = el.getBoundingClientRect()
-        for (let box = el.parentElement; box && box !== document.body; box = box.parentElement) {
-          if (!/auto|scroll/.test(getComputedStyle(box).overflowY)) continue
-          const b = box.getBoundingClientRect()
-          if (r.top >= b.top - 1 && r.bottom <= b.bottom + 1) continue
-          // 큰 묶음은 두고 안의 글자 줄만 감춘다.
-          if (r.height > b.height / 2) continue
-          el.style.visibility = 'hidden'
-          el.setAttribute('data-audit-hidden', '')
-          break
-        }
-      }
-    }, hide)
 
   async function shoot(app, page, name) {
     for (const [w, h] of SIZES) {

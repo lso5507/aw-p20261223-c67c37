@@ -58,7 +58,7 @@ export default function ResultsView({ rows, asked, note, onBack, onSave }) {
           )}
         </section>
         <footer className="mt-space-xl pt-space-md flex items-center justify-between flex-wrap gap-space-md">
-          <p role="status" className="font-body-sm text-body-sm text-on-surface-variant">{note ?? '대화와 채점은 이 PC에 저장됩니다. 웹 검색을 쓰면 검색어가 밖으로 나가고, 열어 본 사이트에 이 PC의 IP가 남습니다.'}</p>
+          <p role="status" className="flex-[1_1_240px] min-w-0 font-body-sm text-body-sm text-on-surface-variant anywhere">{note ?? '대화와 채점은 이 PC에 저장됩니다. 웹 검색을 쓰면 검색어가 밖으로 나가고, 열어 본 사이트에 이 PC의 IP가 남습니다.'}</p>
           <div className="flex items-center gap-3 shrink-0 ml-auto">
             <button className={`${footerButton} border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low focus:ring-primary-container/30`} type="button" onClick={onBack}>대화로 돌아가기</button>
             <button className={`${footerButton} bg-primary-container text-on-primary hover:bg-primary focus:ring-primary-container/40`} type="button" onClick={onSave} disabled={!rows.length}>파일로 저장</button>

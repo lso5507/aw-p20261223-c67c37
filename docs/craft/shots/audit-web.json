@@ -1,0 +1,53 @@
+{
+  "consoleErrors": [],
+  "runs": [
+    {
+      "screen": "url-problem",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "url-problem",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "url-problem",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "query-confirm",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "query-confirm",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "query-confirm",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "search-wikipedia",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "search-wikipedia",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "search-wikipedia",
+      "viewport": "720x560"
+    },
+    {
+      "screen": "search-exa",
+      "viewport": "1279x1023"
+    },
+    {
+      "screen": "search-exa",
+      "viewport": "1440x900"
+    },
+    {
+      "screen": "search-exa",
+      "viewport": "720x560"
+    }
+  ]
+}

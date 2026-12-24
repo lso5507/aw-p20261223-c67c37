@@ -13,12 +13,12 @@ export function recordLines(record) {
   if (!record) return []
   const lines = []
   const { file, search, url, sources = [] } = record
-  if (file) lines.push(`${file.name} ${file.section}/${file.sections} 구간을 읽고 답함`)
   const bodies = sources.filter((s) => s.body).length
   if (search) {
     const head = `${PROVIDER_NAMES[search.provider]}에서 '${search.query}' 검색 · 결과 ${search.count}건`
     lines.push(search.provider === 'direct' ? `${head} · ${bodies ? `본문 ${bodies}쪽 읽음` : '발췌만 읽음'}` : head)
   }
+  if (file) lines.push(`${file.name} ${file.section}/${file.sections} 구간을 읽고 답함`)
   if (url) lines.push(`붙인 주소 ${bodies}쪽을 읽고 답함`)
   return lines
 }

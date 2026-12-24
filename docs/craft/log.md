@@ -51,3 +51,10 @@
 - 구간 C: `views/SearchDialogs.jsx`·`WebParts.jsx`·`Dialog.jsx`·ChatView 검색 버튼은 임시 모양(v4 시안 T1~T4로 교체, `renderer/src/design/main.jsx`에 새 props 예시 추가, 비교 기준 `*-v4`). 주소 줄은 `UrlLine`, 기록 문구는 `recordLines`
 - 구간 D: e2e.mjs·e2e-file.mjs·states.mjs 재실행, 버전 0.3.0
 - 캡처 판단: 기능 확인용 배치, 구간 C에서 시안으로 바꿈
+
+## v4 구간 C 도구 화면 시안 이식 (2026-12-24)
+- 끝: chat-v4·chat-blocked-v4·search-settings(-exa)-v4·query-confirm-v4 이식(`views/` ChatView·FileRow·WebParts·SearchDialogs·Dialog·icons), 잘림 문구 확정, 기록 줄 순서(검색→파일), 검색 설정이 고르지 않은 라디오에 포커스를 주던 결함 수정, 결과 화면 하단 줄바꿈
+- 비교: `node scripts/compare-design.mjs` 9화면 통과(최대 0.192%). 시안 없는 상태는 `--states` 16상태x3폭 ux-audit 0(`audit/v4-states.json`, 차이·방식은 screens.md "v4 이식 결과")
+- 검증(Linux): npm test 58/58, `e2e-file.mjs` 18화면 지적 0, `e2e-web.mjs`(E2E_ONLY=local: 위키백과·Exa 각 1회) 12화면 지적 0. 직접 가져오기·주소 읽기 실제 앱 재실행은 안 함
+- 구간 D: e2e.mjs·states.mjs 재실행, e2e-web 전체 1회, 버전 0.3.0. 실제 앱에서 E2B가 만든 검색어가 질문 문장 그대로였음(견적 메모) - `tools/search/query.js` 확인
+- 캡처 판단: 시안 방향 유지

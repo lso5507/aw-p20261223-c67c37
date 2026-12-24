@@ -8,7 +8,7 @@ import { isSendKey } from '../../../shared/ime.js'
 import { searchHint } from '../../../shared/search.js'
 import { Problem, Progress, RecordLines, Sources, UrlLine } from './WebParts.jsx'
 import FileRow from './FileRow.jsx'
-import { AddIcon, ResultsIcon, SettingsIcon } from './icons.jsx'
+import { AddIcon, AttachIcon, GlobeIcon, ResultsIcon, SettingsIcon } from './icons.jsx'
 import { secondaryButton } from './ui.js'
 
 // 답 속의 링크와 그림은 외부 접속을 만들지 않도록 글자로만 보인다.
@@ -26,12 +26,14 @@ export const EXAMPLES = [
   ['이어 묻기', '그럼 더 짧게 말해 줘'],
 ]
 
+const toolButton = 'px-3 py-1 rounded-lg border bg-surface-container-lowest text-body-sm font-body-sm flex items-center gap-1.5 hover:bg-surface-container-low transition-colors duration-150'
 const sideHead = 'text-body-sm font-body-sm text-on-surface-variant font-medium'
 const statCard = 'bg-surface-container-lowest border border-outline-variant rounded-lg flex flex-col gap-1'
 
 export default function ChatView(props) {
-  const { messages, draft, onDraft, onSend, onStop, onNewChat, onModels, onResults, onInfo, ready, writing, notice, file, onPickFile, onDropFile, search, onToggleSearch, skipUrls, onSkipUrls, preparing, scrollRef, onScroll, inputRef, grades, speed, showChips } = props
-  const empty = !messages.length
+  const { messages, draft, onDraft, onSend, onStop, onNewChat, onModels, onResults, onInfo, ready, writing, notice, file, onPickFile, onDropFile, search, onToggleSearch, skipUrls, onSkipUrls, preparing, scrollRef, onScroll, inputRef, grades, speed, showChips, pending } = props
+  // 검색어를 만들거나 확인받는 동안에는 질문이 아직 대화에 없다.
+  const empty = !messages.length && !preparing && !pending
   const [listOpen, setListOpen] = useState(false)
   const [dragging, setDragging] = useState(false)
   const reading = Boolean(file?.reading)
@@ -87,7 +89,7 @@ export default function ChatView(props) {
       )}
 
       <main className="flex-1 min-w-0 min-h-0 bg-surface-container-lowest lg:h-screen flex flex-col justify-between overflow-hidden">
-        <div className="max-w-[760px] w-full mx-auto h-full min-h-0 flex flex-col justify-between px-8 py-6">
+        <div className="max-w-[760px] w-full mx-auto h-full min-h-0 flex flex-col justify-between px-8 py-6 [@media(max-height:700px)]:py-3">
           {empty ? (
             <div
               className="flex-1 min-h-0 flex flex-col items-center rounded-xl my-4 px-6 py-8 overflow-y-auto [@media(max-height:700px)]:my-0 [@media(max-height:700px)]:mb-3 [@media(max-height:700px)]:py-2"
@@ -113,21 +115,24 @@ export default function ChatView(props) {
             <div ref={scrollRef} onScroll={onScroll} className="flex-1 min-h-0 flex flex-col gap-6 overflow-y-auto pr-1">
               {messages.map((m, i) =>
                 m.role === 'user' ? (
-                  <div key={m.id} data-mine className="flex justify-end">
-                    <div className="bg-surface-container-low text-on-surface text-body-md font-body-md rounded-xl px-4 py-3 max-w-[80%] border border-outline-variant/50 whitespace-pre-wrap anywhere">{m.content}</div>
-                  </div>
+                  <Question key={m.id} text={m.content} />
                 ) : (
                   <Answer key={m.id} message={m} last={i === messages.length - 1} {...props} />
                 ),
               )}
+              {pending && <Question text={pending} />}
+              {preparing && (
+                <div className="shrink-0 border-l-2 border-primary-container pl-4">
+                  <p role="status" className="text-body-sm font-body-sm text-on-surface-variant">검색어를 만드는 중</p>
+                </div>
+              )}
             </div>
           )}
 
-          <div className="pt-4 border-t border-outline-variant/60 flex flex-col gap-2 shrink-0">
+          <div className="pt-4 [@media(max-height:700px)]:pt-2 border-t border-outline-variant/60 flex flex-col gap-2 shrink-0">
             {notice}
             <FileRow {...props} />
             {onSkipUrls && <UrlLine draft={draft} skip={skipUrls} onSkip={onSkipUrls} />}
-            {preparing && <p role="status" className="text-body-sm font-body-sm text-on-surface-variant">검색어를 만드는 중</p>}
             <div className="flex items-end gap-3">
               <textarea
                 ref={inputRef}
@@ -155,16 +160,22 @@ export default function ChatView(props) {
                 </button>
               )}
             </div>
-            <div className="flex items-center gap-3">
-              {onPickFile && <button className={`${secondaryButton} shrink-0`} type="button" onClick={onPickFile}>파일 붙이기</button>}
-              {onToggleSearch && (
-                <button className={`${secondaryButton} shrink-0`} type="button" aria-pressed={search.on} onClick={onToggleSearch}>
-                  웹 검색 {search.on ? '켬' : '끔'}
+            <div className="flex items-center gap-2.5 flex-wrap">
+              {onPickFile && (
+                <button className={`${toolButton} border-outline-variant text-on-surface`} type="button" onClick={onPickFile}>
+                  <AttachIcon />
+                  <span>파일 붙이기</span>
                 </button>
               )}
-              <p className="text-body-sm font-body-sm text-on-surface-variant">AI가 만든 답이라 틀릴 수 있습니다.</p>
+              {onToggleSearch && (
+                <button className={`${toolButton} ${search.on ? 'border-primary-container text-primary-container' : 'border-outline-variant text-on-surface'}`} type="button" aria-pressed={search.on} onClick={onToggleSearch}>
+                  <GlobeIcon />
+                  <span>웹 검색 {search.on ? '켬' : '끔'}</span>
+                </button>
+              )}
+              {search?.on && <span className="min-w-0 text-body-sm font-body-sm text-on-surface-variant">{searchHint(search.provider)}</span>}
             </div>
-            {search?.on && <p className="text-body-sm font-body-sm text-on-surface-variant">{searchHint(search.provider)}</p>}
+            <p className="text-body-sm font-body-sm text-on-surface-variant">AI가 만든 답이라 틀릴 수 있습니다.</p>
           </div>
         </div>
       </main>
@@ -207,6 +218,14 @@ export default function ChatView(props) {
           </section>
         )}
       </aside>
+    </div>
+  )
+}
+
+function Question({ text }) {
+  return (
+    <div data-mine className="flex justify-end">
+      <div className="bg-surface-container-low text-on-surface text-body-md font-body-md rounded-xl px-4 py-3 max-w-[80%] border border-outline-variant/50 whitespace-pre-wrap anywhere">{text}</div>
     </div>
   )
 }
@@ -291,18 +310,20 @@ function Answer({ message: m, last, onGrade, onRetry, onProblem, onOpenSource, r
   const finished = m.status === 'done' || m.status === 'stopped'
   return (
     <article className="flex flex-col gap-2.5">
-      <div className="md anywhere border-l-2 border-primary-container pl-4 text-body-md font-body-md text-on-surface">
+      <div className="border-l-2 border-primary-container pl-4 flex flex-col gap-3">
         <RecordLines record={m.record} />
         {m.status === 'writing' && m.progress && !m.content ? (
           <Progress progress={m.progress} />
         ) : m.content ? (
-          <Markdown remarkPlugins={[remarkGfm]} components={components}>{m.content}</Markdown>
+          <div className="md anywhere text-body-md font-body-md text-on-surface">
+            <Markdown remarkPlugins={[remarkGfm]} components={components}>{m.content}</Markdown>
+          </div>
         ) : (
-          m.status !== 'failed' && <p className="text-on-surface-variant">{m.status === 'writing' ? '답을 준비하는 중' : '-'}</p>
+          m.status !== 'failed' && <p className="text-body-md font-body-md text-on-surface-variant">{m.status === 'writing' ? '답을 준비하는 중' : '-'}</p>
         )}
+        {m.status === 'failed' && <Problem problem={m.problem} actions={last && ready ? (name) => onProblem(name, m) : null} />}
+        <Sources sources={m.record?.sources} onOpen={(i) => onOpenSource?.(m.id, i)} />
       </div>
-      {m.status === 'failed' && <Problem problem={m.problem} actions={last && ready ? (name) => onProblem(name, m) : null} />}
-      <Sources sources={m.record?.sources} onOpen={(i) => onOpenSource?.(m.id, i)} />
       {finished && (
         <div className="pl-4 flex items-center justify-between gap-4">
           <span data-meta className="text-body-sm font-body-sm text-on-surface-variant tabular-nums">

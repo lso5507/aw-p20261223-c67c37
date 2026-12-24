@@ -1,9 +1,24 @@
 {
+  "baseline": {
+    "download": "download-v4",
+    "add-model": "add-model-v4",
+    "chat-empty": "chat-empty-v3",
+    "chat-v4": "chat-v4",
+    "chat-blocked-v4": "chat-blocked-v4",
+    "search-settings-v4": "search-settings-v4",
+    "search-settings-exa-v4": "search-settings-exa-v4",
+    "query-confirm-v4": "query-confirm-v4",
+    "results": "results-v4"
+  },
   "differentPixelPercent": {
     "download": 0.003,
     "add-model": 0.006,
-    "chat": 0.048,
-    "chat-empty": 0.005,
+    "chat-empty": 0.011,
+    "chat-v4": 0.036,
+    "chat-blocked-v4": 0.038,
+    "search-settings-v4": 0.034,
+    "search-settings-exa-v4": 0.034,
+    "query-confirm-v4": 0.192,
     "results": 0
   },
   "limit": 2,

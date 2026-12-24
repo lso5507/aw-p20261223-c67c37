@@ -22,6 +22,8 @@ export default function Chat({ state, conversations, activeId, draft, onDraft, o
   // 검색 설정 대화상자: null | 'enable' | 'settings'
   const [searchDialog, setSearchDialog] = useState(null)
   const [skipUrls, setSkipUrls] = useState(false)
+  // 보냈지만 아직 대화에 들어가지 않은 질문(검색어를 만들거나 확인받는 중)
+  const [sending, setSending] = useState(null)
   const { search, preparing, confirm } = state
   const searchOn = search.on.includes(activeId ?? '')
   const urlKey = findUrls(draft).join(' ')
@@ -53,7 +55,9 @@ export default function Chat({ state, conversations, activeId, draft, onDraft, o
     follow.current = true
     setTooLong(false)
     onDraft('')
+    setSending({ conversationId: activeId ?? '', text })
     const sent = await window.app.send(activeId, text, { web: !skipUrls })
+    setSending(null)
     if (sent === true) return
     onDraft(text)
     setTooLong(sent === 'long')
@@ -116,6 +120,9 @@ export default function Chat({ state, conversations, activeId, draft, onDraft, o
     </>
   )
 
+  const here = (value) => value && value.conversationId === (activeId ?? '')
+  const pending = here(sending) && (here(preparing) || here(confirm)) ? sending.text : null
+
   const stats = modelStats(conversations, engine.key)
 
   return (
@@ -138,7 +145,8 @@ export default function Chat({ state, conversations, activeId, draft, onDraft, o
         onToggleSearch={toggleSearch}
         skipUrls={skipUrls}
         onSkipUrls={() => setSkipUrls(true)}
-        preparing={preparing && preparing.conversationId === (activeId ?? '')}
+        preparing={here(preparing)}
+        pending={pending}
         onProblem={onProblem}
         onOpenSource={(messageId, index) => window.app.openSource(activeId, messageId, index)}
         onStop={() => window.app.stop()}
